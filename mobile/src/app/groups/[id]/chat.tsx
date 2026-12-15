@@ -1,13 +1,16 @@
 import { FlashList } from '@shopify/flash-list';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, AppState, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 import { Banner, IconButton, Text, TextInput } from 'react-native-paper';
 
+import { cardsByMessage, type Extraction, type ProposalEdits } from '@/api/assistant';
 import { MAX_MESSAGE_LENGTH, type Message } from '@/api/chat';
 import { ApiError } from '@/api/errors';
 import { LoadingView } from '@/components/LoadingView';
 import { Screen } from '@/components/Screen';
+import { AssistantCard } from '@/features/assistant/AssistantCard';
+import { useAssistantAction, useExtractions } from '@/features/assistant/queries';
 import { chat, chatController, useChatStore } from '@/features/chat';
 import { typingLabel } from '@/features/chat/format';
 import { MessageBubble, PendingBubble } from '@/features/chat/MessageBubble';
@@ -18,6 +21,8 @@ import { spacing } from '@/theme';
 type Row = { kind: 'message'; message: Message } | { kind: 'pending'; pending: PendingMessage };
 
 const NO_PENDING: PendingMessage[] = [];
+
+const isAssistant = (m: Message) => m.kind === 'AI_PROPOSAL' || m.kind === 'AI_CLARIFICATION';
 const TYPING_SEND_INTERVAL_MS = 2000;
 
 export default function ChatScreen() {
@@ -56,6 +61,35 @@ export default function ChatScreen() {
       : [];
     return [...confirmed, ...pending.map((p): Row => ({ kind: 'pending', pending: p }))];
   }, [groupChat, pending]);
+
+  // Assistant cards: refetched whenever a new assistant message arrives.
+  const cardVersion = useMemo(() => {
+    const ai = (groupChat ? ordered(groupChat) : []).filter(isAssistant);
+    return ai.at(-1)?.id ?? 'none';
+  }, [groupChat]);
+  const extractions = useExtractions(id, cardVersion);
+  const cards = useMemo(() => cardsByMessage(extractions.data ?? []), [extractions.data]);
+  const assistantAction = useAssistantAction(id);
+
+  function runAssistant(action: Parameters<typeof assistantAction.mutate>[0]) {
+    assistantAction.mutate(action, {
+      onSuccess: (x: Extraction) => {
+        if (x.status === 'CANCELLED' && x.reasonCode === 'use-form') {
+          router.push({ pathname: '/groups/[id]/expenses/new', params: { id } });
+        }
+      },
+      onError: (e) =>
+        Alert.alert('Could not do that', e instanceof ApiError ? e.userMessage : 'Please try again.'),
+    });
+  }
+  const onAnswer = (x: Extraction, value: string) => runAssistant({ type: 'answer', id: x.id, value });
+  const onConfirm = (x: Extraction, edits?: ProposalEdits) =>
+    runAssistant({ type: 'confirm', id: x.id, edits });
+  const onReject = (x: Extraction) =>
+    Alert.alert('Reject this proposal?', 'Nothing will be recorded.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Reject', style: 'destructive', onPress: () => runAssistant({ type: 'reject', id: x.id }) },
+    ]);
 
   // Mark read while the conversation is on screen and the app is in front.
   const newest = groupChat ? newestSeq(groupChat) : 0;
@@ -185,7 +219,16 @@ export default function ChatScreen() {
           keyExtractor={(r) => (r.kind === 'message' ? r.message.id : `p-${r.pending.clientMessageId}`)}
           getItemType={(r) => (r.kind === 'message' ? r.message.kind : 'pending')}
           renderItem={({ item }) =>
-            item.kind === 'message' ? (
+            item.kind === 'message' && isAssistant(item.message) ? (
+              <AssistantCard
+                message={item.message}
+                extraction={cards.get(item.message.id)}
+                busy={assistantAction.isPending}
+                onAnswer={onAnswer}
+                onConfirm={onConfirm}
+                onReject={onReject}
+              />
+            ) : item.kind === 'message' ? (
               <MessageBubble
                 message={item.message}
                 mine={item.message.senderMemberId === myMemberId}

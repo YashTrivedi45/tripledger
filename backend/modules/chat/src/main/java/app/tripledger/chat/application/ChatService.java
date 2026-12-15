@@ -1,5 +1,6 @@
 package app.tripledger.chat.application;
 
+import app.tripledger.chat.domain.MessageKind;
 import app.tripledger.chat.domain.MessageRules;
 import app.tripledger.group.application.GroupAccessService.MemberContext;
 import app.tripledger.platform.error.ApiException;
@@ -135,5 +136,21 @@ public class ChatService {
             throw ApiException.invalid("limit", "Between 1 and " + max);
         }
         return requested;
+    }
+
+    /**
+     * Posts a message from the TripLedger assistant (a proposal card or a question), once per {@code dedupeKey},
+     * as a reply to the message it is about.
+     */
+    public ChatMessage postAssistant(
+            ObjectId groupId, String dedupeKey, boolean question, String text, ObjectId replyTo) {
+        String clean = MessageRules.cleanText(
+                text.length() > MessageRules.MAX_TEXT ? text.substring(0, MessageRules.MAX_TEXT) : text);
+        return writer.postSystem(
+                groupId,
+                dedupeKey,
+                question ? MessageKind.AI_CLARIFICATION : MessageKind.AI_PROPOSAL,
+                clean == null ? "…" : clean,
+                replyTo);
     }
 }

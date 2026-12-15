@@ -30,4 +30,9 @@ public record ChatMessage(
         Instant updatedAt) {
 
     public record Edit(String text, Instant editedAt) {}
+
+    /** Plain text a person typed (not an attachment, a system notice or an assistant card). */
+    public boolean isUserText() {
+        return kind == MessageKind.USER_TEXT && !deleted;
+    }
 }

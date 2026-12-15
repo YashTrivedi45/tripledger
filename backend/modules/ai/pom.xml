@@ -20,6 +20,32 @@
             <groupId>app.tripledger</groupId>
             <artifactId>tripledger-platform</artifactId>
         </dependency>
+        <dependency>
+            <groupId>app.tripledger</groupId>
+            <artifactId>tripledger-group</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>app.tripledger</groupId>
+            <artifactId>tripledger-finance</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>app.tripledger</groupId>
+            <artifactId>tripledger-chat</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.anthropic</groupId>
+            <artifactId>anthropic-java</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-junit5</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>

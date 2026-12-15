@@ -1,0 +1,43 @@
+name: Assistant eval
+
+# Runs the chat assistant against the labelled eval set with the real Claude API. It costs money, so it only runs
+# when started by hand. Needs the repository secret ANTHROPIC_API_KEY.
+on:
+  workflow_dispatch:
+    inputs:
+      threshold:
+        description: "Minimum accuracy for type, amount and payer"
+        default: "0.95"
+
+permissions:
+  contents: read
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Run the eval
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          THRESHOLD: ${{ inputs.threshold }}
+        run: ./mvnw -B -ntp -pl modules/ai -am test -Dtest=ExtractionEvalTest -Dsurefire.failIfNoSpecifiedTests=false -Deval.threshold="$THRESHOLD"
+
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: assistant-eval-report
+          path: backend/modules/ai/target/eval-report.json
+          retention-days: 30

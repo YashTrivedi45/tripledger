@@ -59,6 +59,18 @@ public class GroupAccessService {
         return ctx;
     }
 
+    /**
+     * The membership of an active member, for background work done on that member's behalf (for example, reading
+     * a message they sent). Empty when the group is gone or the member is no longer active.
+     */
+    public java.util.Optional<MemberContext> memberContext(ObjectId groupId, ObjectId memberId) {
+        return groups.findById(groupId)
+                .filter(Group::isVisible)
+                .flatMap(g -> members.findById(groupId, memberId)
+                        .filter(Member::isActive)
+                        .map(m -> new MemberContext(g, m)));
+    }
+
     private static ApiException notFound() {
         return ApiException.notFound("Group");
     }

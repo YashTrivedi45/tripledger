@@ -37,6 +37,7 @@
         <archunit.version>1.5.1</archunit.version>
         <jqwik.version>1.10.2</jqwik.version>
         <assertj.version>3.27.7</assertj.version>
+        <anthropic-java.version>3.22.0</anthropic-java.version>
 
         <compiler-plugin.version>3.14.1</compiler-plugin.version>
         <surefire-plugin.version>3.5.4</surefire-plugin.version>
@@ -112,6 +113,12 @@
                 <version>${project.version}</version>
             </dependency>
 
+            <!-- Official Anthropic SDK (Claude API), used only by the ai module's infrastructure layer -->
+            <dependency>
+                <groupId>com.anthropic</groupId>
+                <artifactId>anthropic-java</artifactId>
+                <version>${anthropic-java.version}</version>
+            </dependency>
             <!-- Test libraries not managed by the Quarkus BOM -->
             <dependency>
                 <groupId>com.tngtech.archunit</groupId>

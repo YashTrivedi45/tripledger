@@ -66,8 +66,13 @@ class MessageWriter {
 
     @MongoTransactional
     ChatMessage postSystem(ObjectId groupId, String dedupeKey, MessageKind kind, String text) {
+        return postSystem(groupId, dedupeKey, kind, text, null);
+    }
+
+    @MongoTransactional
+    ChatMessage postSystem(ObjectId groupId, String dedupeKey, MessageKind kind, String text, ObjectId replyTo) {
         return repo.findByClientMessageId(groupId, dedupeKey)
-                .orElseGet(() -> create(groupId, dedupeKey, null, null, kind, text, null));
+                .orElseGet(() -> create(groupId, dedupeKey, null, null, kind, text, replyTo));
     }
 
     @MongoTransactional

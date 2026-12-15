@@ -43,6 +43,12 @@ public class ExpenseService {
     public static final int DESCRIPTION_MAX = 200;
     public static final int REASON_MAX = 300;
 
+    /**
+     * clientRef prefix of expenses created from an assistant proposal a person confirmed in chat; they are stored with
+     * channel {@code AI_CHAT} so the record shows where it came from.
+     */
+    public static final String ASSISTANT_REF_PREFIX = "ai-";
+
     private final ExpenseRepository expenses;
     private final LedgerPoster poster;
     private final LedgerRepository ledger;
@@ -434,7 +440,7 @@ public class ExpenseService {
                 d.splitType(),
                 d.splitValues(),
                 d.splits(),
-                "FORM",
+                clientRef != null && clientRef.startsWith(ASSISTANT_REF_PREFIX) ? "AI_CHAT" : "FORM",
                 null,
                 supersedes,
                 null,
