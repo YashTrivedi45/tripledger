@@ -1,0 +1,55 @@
+# Local infrastructure for TripLedger development.
+#   docker compose -f infra/docker-compose.yml up -d --wait
+#
+# - MongoDB runs as a single-node replica set (rs0): the backend requires multi-document transactions.
+# - SeaweedFS provides an S3-compatible object store for receipts and exports (S3 API on :8333).
+#   Credentials in seaweedfs/s3.json are for local development only.
+name: tripledger
+
+services:
+  mongo:
+    image: mongo:8.0
+    command: ["--replSet", "rs0", "--bind_ip_all", "--port", "27017"]
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+      - ./mongo/init-replica-set.js:/scripts/init-replica-set.js:ro
+    healthcheck:
+      # Initiates the replica set on first start (idempotent); healthy once this node is PRIMARY.
+      test: ["CMD", "mongosh", "--quiet", "/scripts/init-replica-set.js"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+      start_period: 5s
+
+  s3:
+    image: chrislusf/seaweedfs:latest
+    command: ["server", "-dir=/data", "-s3", "-s3.port=8333", "-s3.config=/etc/seaweedfs/s3.json"]
+    ports:
+      - "8333:8333" # S3 API
+    volumes:
+      - s3-data:/data
+      - ./seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:9333/cluster/status && wget -q -S -O /dev/null http://localhost:8333/ 2>&1 | grep -q 'HTTP/'"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 5s
+
+  # Creates the private buckets once the object store is up (idempotent).
+  s3-init:
+    image: chrislusf/seaweedfs:latest
+    depends_on:
+      s3:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >
+        printf 's3.bucket.create -name tripledger-receipts\ns3.bucket.create -name tripledger-exports\n'
+        | weed shell -master=s3:9333
+
+volumes:
+  mongo-data:
+  s3-data:

@@ -1,0 +1,14 @@
+{
+  "identities": [
+    {
+      "name": "tripledger-dev",
+      "credentials": [
+        {
+          "accessKey": "tripledger-dev",
+          "secretKey": "tripledger-dev-secret-local-only"
+        }
+      ],
+      "actions": ["Admin", "Read", "List", "Tagging", "Write"]
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+# OS / editors
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.iml
+
+# Env files (never commit real secrets)
+.env
+.env.*
+!.env.example
+
+# Java / Maven
+backend/**/target/
+backend/.mvn/wrapper/maven-wrapper.jar
+
+# Node / Expo
+mobile/node_modules/
+mobile/.expo/
+mobile/dist/
+mobile/web-build/
+mobile/ios/
+mobile/android/
+mobile/coverage/
+*.log
+
+# jqwik property-test failure cache
+.jqwik-database
