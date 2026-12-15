@@ -2,6 +2,7 @@ package app.tripledger.chat.api;
 
 import app.tripledger.chat.application.ChatEvents;
 import app.tripledger.chat.application.ChatService;
+import app.tripledger.finance.application.FinanceEvents;
 import app.tripledger.group.application.GroupEvents;
 import app.tripledger.platform.outbox.OutboxEvent;
 import app.tripledger.platform.outbox.OutboxHandler;
@@ -31,12 +32,26 @@ class RealtimeEventsHandler implements OutboxHandler {
                 GroupEvents.MEMBERS_ADDED,
                 GroupEvents.MEMBER_LEFT,
                 GroupEvents.MEMBER_REMOVED,
-                GroupEvents.GROUP_DELETED);
+                GroupEvents.GROUP_DELETED,
+                FinanceEvents.EXPENSE_PROPOSED,
+                FinanceEvents.EXPENSE_CONFIRMED,
+                FinanceEvents.EXPENSE_REJECTED,
+                FinanceEvents.EXPENSE_CORRECTED,
+                FinanceEvents.EXPENSE_REVERSED,
+                FinanceEvents.CONTRIBUTION_PROPOSED,
+                FinanceEvents.CONTRIBUTION_CONFIRMED,
+                FinanceEvents.CONTRIBUTION_REJECTED,
+                FinanceEvents.CONTRIBUTION_REVERSED);
     }
 
     @Override
     public void handle(OutboxEvent e) {
         if (e.groupId() == null) {
+            return;
+        }
+        if (FinanceEvents.ALL.contains(e.type())) {
+            // Screens showing expenses, the fund or balances refresh themselves.
+            hub.broadcast(e.groupId(), ChatSocket.event("finance.changed", e.groupId(), Map.of()), null);
             return;
         }
         switch (e.type()) {

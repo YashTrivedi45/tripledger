@@ -71,6 +71,15 @@ class MongoGroupRepository implements GroupRepository {
     }
 
     @Override
+    public long nextLedgerSeq(ObjectId groupId) {
+        GroupDocument d = MongoTx.findOneAndUpdate(groups, Filters.eq("_id", groupId), Updates.inc("ledgerSeq", 1L));
+        if (d == null) {
+            throw new IllegalStateException("Group not found: " + groupId);
+        }
+        return d.ledgerSeq;
+    }
+
+    @Override
     public int nextJoinOrder(ObjectId groupId) {
         GroupDocument d = MongoTx.findOneAndUpdate(groups, Filters.eq("_id", groupId), Updates.inc("memberSeq", 1));
         if (d == null) {

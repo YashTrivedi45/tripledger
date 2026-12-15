@@ -28,6 +28,8 @@ export interface ControllerDeps {
   onInboxChanged: () => void;
   /** Membership of a group changed: refresh member lists. */
   onMembersChanged: (groupId: string) => void;
+  /** Expenses, contributions or balances changed in a group. */
+  onFinanceChanged?: (groupId: string) => void;
   now?: () => Date;
 }
 
@@ -147,6 +149,9 @@ export function createChatController(deps: ControllerDeps) {
           if (t.success) store.setTyping(t.data.groupId, t.data.memberId);
           return;
         }
+        case 'finance.changed':
+          if (e.groupId) deps.onFinanceChanged?.(e.groupId);
+          return;
         case 'members.changed':
           if (e.groupId) deps.onMembersChanged(e.groupId);
           deps.onInboxChanged();

@@ -61,8 +61,13 @@ class MessageWriter {
     /** Posts a system message once per {@code dedupeKey} (safe to call again for the same event). */
     @MongoTransactional
     ChatMessage postSystem(ObjectId groupId, String dedupeKey, String text) {
+        return postSystem(groupId, dedupeKey, MessageKind.SYSTEM_EVENT, text);
+    }
+
+    @MongoTransactional
+    ChatMessage postSystem(ObjectId groupId, String dedupeKey, MessageKind kind, String text) {
         return repo.findByClientMessageId(groupId, dedupeKey)
-                .orElseGet(() -> create(groupId, dedupeKey, null, null, MessageKind.SYSTEM_EVENT, text, null));
+                .orElseGet(() -> create(groupId, dedupeKey, null, null, kind, text, null));
     }
 
     @MongoTransactional

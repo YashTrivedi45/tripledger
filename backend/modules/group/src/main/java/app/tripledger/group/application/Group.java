@@ -42,6 +42,16 @@ public record Group(
         return status == GroupStatus.ARCHIVED;
     }
 
+    /** Settling: the trip is over and balances are being paid off; new expenses need an admin. */
+    public boolean isSettling() {
+        return status == GroupStatus.SETTLING;
+    }
+
+    /** Expenses, contributions and corrections can be recorded (not once settled, archived or deleted). */
+    public boolean acceptsFinancialChanges() {
+        return status == GroupStatus.ACTIVE || status == GroupStatus.SETTLING;
+    }
+
     public boolean acceptsNewMembers() {
         return status == GroupStatus.ACTIVE || status == GroupStatus.SETTLING;
     }

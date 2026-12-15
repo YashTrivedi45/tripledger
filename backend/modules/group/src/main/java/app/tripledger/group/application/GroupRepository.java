@@ -20,5 +20,8 @@ public interface GroupRepository {
     /** Atomically increments and returns the group's member sequence (used for deterministic join order). */
     int nextJoinOrder(ObjectId groupId);
 
+    /** Atomically increments and returns the group's ledger sequence (one step per posted journal). */
+    long nextLedgerSeq(ObjectId groupId);
+
     void adjustMemberCount(ObjectId groupId, int delta);
 }

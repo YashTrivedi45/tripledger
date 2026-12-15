@@ -26,6 +26,10 @@
             <artifactId>tripledger-group</artifactId>
         </dependency>
         <dependency>
+            <groupId>app.tripledger</groupId>
+            <artifactId>tripledger-finance</artifactId>
+        </dependency>
+        <dependency>
             <groupId>io.quarkus</groupId>
             <artifactId>quarkus-websockets-next</artifactId>
         </dependency>

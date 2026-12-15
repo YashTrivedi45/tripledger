@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { AppState } from 'react-native';
 
 import { useSession } from '@/auth/session';
+import { financeKeys } from '@/features/finance/queries';
 import { groupKeys } from '@/features/groups/queries';
 
 import { chatController, realtime, setChatListeners } from './index';
@@ -26,6 +27,10 @@ export function RealtimeBridge({ userId }: { userId: string }) {
         }, 500);
       },
       members: (groupId) => void qc.invalidateQueries({ queryKey: groupKeys.detail(groupId) }),
+      finance: (groupId) => {
+        void qc.invalidateQueries({ queryKey: financeKeys.group(groupId) });
+        void qc.invalidateQueries({ queryKey: financeKeys.summary });
+      },
     });
     return () => {
       if (timer) clearTimeout(timer);

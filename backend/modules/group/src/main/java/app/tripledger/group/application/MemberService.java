@@ -60,6 +60,14 @@ public class MemberService {
         return members.listByGroup(ctx.groupId(), includeRemoved && ctx.isAdmin());
     }
 
+    /**
+     * Every member the group ever had, removed ones included, in join order. For other modules that show names on
+     * historical records (e.g. an expense paid by someone who later left); not filtered by the caller's role.
+     */
+    public List<Member> roster(GroupAccessService.MemberContext ctx) {
+        return members.listByGroup(ctx.groupId(), true);
+    }
+
     public Member get(GroupAccessService.MemberContext ctx, String rawMemberId) {
         return members.findById(ctx.groupId(), Ids.parse(rawMemberId, "Member"))
                 .orElseThrow(() -> ApiException.notFound("Member"));

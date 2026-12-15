@@ -31,3 +31,10 @@ export function formatMessageTime(iso: string, now = new Date()): string {
     d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
   return sameDay ? time : `${d.getDate()} ${MONTHS[d.getMonth()]}, ${time}`;
 }
+
+/** Today's date in the phone's time zone, as yyyy-mm-dd. */
+export function todayIso(now = new Date()): string {
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${now.getFullYear()}-${m}-${d}`;
+}

@@ -45,6 +45,31 @@ export default function GroupDetailScreen() {
           >
             Open chat
           </Button>
+          <Button
+            mode="contained-tonal"
+            icon="receipt"
+            onPress={() => router.push({ pathname: '/groups/[id]/expenses', params: { id } })}
+          >
+            Expenses
+          </Button>
+        </View>
+        <View style={styles.actions}>
+          {g.fund.enabled && (
+            <Button
+              mode="outlined"
+              icon="piggy-bank"
+              onPress={() => router.push({ pathname: '/groups/[id]/fund', params: { id } })}
+            >
+              Fund
+            </Button>
+          )}
+          <Button
+            mode="outlined"
+            icon="scale-balance"
+            onPress={() => router.push({ pathname: '/groups/[id]/balances', params: { id } })}
+          >
+            Balances
+          </Button>
         </View>
         {isAdmin && (
           <View style={styles.actions}>

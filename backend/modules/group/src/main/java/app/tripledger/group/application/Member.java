@@ -33,6 +33,11 @@ public record Member(
         return status == MemberStatus.ACTIVE;
     }
 
+    /** No longer in the group (records stay; the name is shown on old expenses). */
+    public boolean isRemoved() {
+        return status == MemberStatus.REMOVED;
+    }
+
     public boolean isAdmin() {
         return role == GroupRole.ADMIN && isActive();
     }
