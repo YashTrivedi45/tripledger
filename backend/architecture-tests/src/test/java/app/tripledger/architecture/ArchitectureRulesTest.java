@@ -1,13 +1,20 @@
 package app.tripledger.architecture;
 
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.fields;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
-import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
+import com.tngtech.archunit.core.domain.Dependency;
+import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
+import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
+import com.tngtech.archunit.lang.ConditionEvents;
+import com.tngtech.archunit.lang.SimpleConditionEvent;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Executable version of the architecture rules in docs/ARCHITECTURE.md §3.2 and §9. A failing rule here means a
@@ -60,12 +67,34 @@ class ArchitectureRulesTest {
      * another module's domain, infrastructure or api packages.
      */
     @ArchTest
-    static final ArchRule modulesOnlyUseEachOthersApplicationLayer = slices().matching(
-                    "app.tripledger.(*).(domain|infrastructure|api)..")
-            .namingSlices("$1 internals")
-            .should()
-            .notDependOnEachOther()
+    static final ArchRule modulesOnlyUseEachOthersApplicationLayer = classes()
+            .that()
+            .resideInAPackage("app.tripledger..")
+            .should(new ArchCondition<JavaClass>("use other modules only through their application layer") {
+                @Override
+                public void check(JavaClass origin, ConditionEvents events) {
+                    String own = moduleOf(origin.getPackageName());
+                    for (Dependency d : origin.getDirectDependenciesFromSelf()) {
+                        String target = d.getTargetClass().getPackageName();
+                        String targetModule = moduleOf(target);
+                        if (targetModule != null
+                                && !targetModule.equals(own)
+                                && MODULE_INTERNALS.matcher(target).matches()) {
+                            events.add(SimpleConditionEvent.violated(d, d.getDescription()));
+                        }
+                    }
+                }
+            })
             .allowEmptyShould(true);
+
+    private static final Pattern MODULE = Pattern.compile("^app\\.tripledger\\.([a-z]+)(\\..*)?$");
+    private static final Pattern MODULE_INTERNALS =
+            Pattern.compile("^app\\.tripledger\\.[a-z]+\\.(domain|infrastructure|api)(\\..*)?$");
+
+    private static String moduleOf(String packageName) {
+        Matcher m = MODULE.matcher(packageName);
+        return m.matches() ? m.group(1) : null;
+    }
 
     /** The AI module may propose, never post: it must not touch finance internals. */
     @ArchTest

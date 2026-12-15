@@ -12,12 +12,19 @@ export interface RequestOptions<T> {
   headers?: Record<string, string>;
   timeoutMs?: number;
   signal?: AbortSignal;
+  /** Set false for endpoints that must not carry or refresh the access token (sign-in, refresh). */
+  auth?: boolean;
 }
 
 export interface ApiClientConfig {
   baseUrl: string;
-  /** Returns the current access token, if signed in (wired up in Phase 3). */
+  /** Returns the current access token, if signed in. */
   getAccessToken?: () => Promise<string | null>;
+  /**
+   * Called when a request with a token gets 401 (the access token expired). Returns a fresh token, or null if
+   * the session is over. The request is retried once with the new token.
+   */
+  refreshAccessToken?: () => Promise<string | null>;
   fetchImpl?: typeof fetch;
 }
 
@@ -27,6 +34,26 @@ export function createApiClient(config: ApiClientConfig) {
   const doFetch = config.fetchImpl ?? fetch;
 
   async function request<T>(path: string, opts: RequestOptions<T>): Promise<T> {
+    const useAuth = opts.auth !== false;
+    const token = useAuth ? await config.getAccessToken?.() : null;
+    try {
+      return await send(path, opts, token ?? null);
+    } catch (e) {
+      if (
+        token &&
+        config.refreshAccessToken &&
+        e instanceof ApiError &&
+        e.kind === 'http' &&
+        e.status === 401
+      ) {
+        const fresh = await config.refreshAccessToken();
+        if (fresh) return send(path, opts, fresh);
+      }
+      throw e;
+    }
+  }
+
+  async function send<T>(path: string, opts: RequestOptions<T>, token: string | null): Promise<T> {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), opts.timeoutMs ?? DEFAULT_TIMEOUT_MS);
     opts.signal?.addEventListener('abort', () => controller.abort());
@@ -34,7 +61,6 @@ export function createApiClient(config: ApiClientConfig) {
     const headers: Record<string, string> = { Accept: 'application/json', ...opts.headers };
     if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
     if (opts.idempotencyKey) headers['Idempotency-Key'] = opts.idempotencyKey;
-    const token = await config.getAccessToken?.();
     if (token) headers.Authorization = `Bearer ${token}`;
 
     let response: Response;

@@ -1,7 +1,7 @@
 # TripLedger — Architecture & Implementation Plan (Phase 1)
 
 > Working name: **TripLedger**. AI-powered group expense, common-fund and settlement app.
-> Status: Phase 1 approved 2026-12-15. Phase 2 (project initialization) complete — see `docs/phases/PHASE-2.md`.
+> Status: Phase 1 approved 2026-12-15. Phase 2 (project initialization) complete — see `docs/phases/PHASE-2.md`. Phase 3 (authentication & group management) complete — see `docs/phases/PHASE-3.md`, including deviations from this plan.
 > Date: 2026-12-15
 
 ---
@@ -121,7 +121,7 @@ I will build with these defaults unless you change them. Each is a config/policy
 | Concern | Approach |
 |---|---|
 | Authentication propagation | Access JWT (15 min) in `Authorization: Bearer`; claims: `sub` (userId), `sid` (session id). **No group roles in the token** — roles change; they're resolved per request from `group_members` (cached ~30 s, evicted on role change event). WebSocket authenticates with the same JWT on connect (sent in the first frame, not in the URL). |
-| Group isolation | Every group-scoped resource is under `/groups/{groupId}/…`. A `@GroupScoped(role=…)` interceptor resolves membership and puts a `GroupContext` in request scope. Repositories for group-scoped collections **require** a `GroupContext` and always add `groupId` to filters — there is no repository method without it. Cross-group tests in CI (Scenario G). |
+| Group isolation | Every group-scoped resource is under `/groups/{groupId}/…`. A `@GroupScoped(role=…)` interceptor resolves membership and puts a `GroupContext` in request scope. Repositories for group-scoped collections **require** a `GroupContext` and always add `groupId` to filters — there is no repository method without it. Cross-group tests in CI (Scenario G). *Implemented in Phase 3 as an explicit `GroupAccessService.requireMember(...)` call at the top of every group-scoped endpoint (returns the caller's `MemberContext`), and group-scoped repository methods take `groupId` — see `docs/phases/PHASE-3.md`.* |
 | Idempotency | All mutating finance/payment endpoints require `Idempotency-Key` (UUID). Stored in `idempotency_keys` (unique `{userId, key}`, TTL 48 h) with request hash + response snapshot. Same key + different body → `409`. Offline-created items also carry a `clientRef` with a unique index `{groupId, clientRef}`. |
 | Consistency | MongoDB transactions (majority write concern) for every confirmation. Per-group **ledger sequence** on the `groups` doc incremented with a conditional update inside the transaction → postings in one group are serialized; concurrent conflicting confirmations fail fast and retry. |
 | Errors | `application/problem+json` (RFC 9457) with stable `type` codes (e.g. `/errors/fund-insufficient`, `/errors/ambiguous-member`). Centralized `ExceptionMapper`s; no stack traces or secrets in responses. |

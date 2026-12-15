@@ -10,6 +10,7 @@ export const ProblemSchema = z
     instance: z.string().optional(),
     code: z.string().optional(),
     errorId: z.string().optional(),
+    field: z.string().optional(),
     violations: z.array(z.object({ field: z.string(), message: z.string() })).optional(),
   })
   .passthrough();
@@ -34,6 +35,18 @@ export class ApiError extends Error {
 
   get code(): string | undefined {
     return this.problem?.code;
+  }
+
+  /** Machine-readable reason some conflicts carry (e.g. "display-name-taken"). */
+  get reason(): string | undefined {
+    const reason = this.problem?.reason;
+    return typeof reason === 'string' ? reason : undefined;
+  }
+
+  /** First validation message for a request field, if the server rejected it. */
+  fieldError(field: string): string | undefined {
+    if (this.problem?.field === field && this.problem.detail) return this.problem.detail;
+    return this.problem?.violations?.find((v) => v.field === field)?.message;
   }
 
   /** Message safe to show to the user. */

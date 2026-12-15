@@ -72,3 +72,33 @@ describe('api client', () => {
     });
   });
 });
+
+describe('api client token refresh', () => {
+  it('does not send or refresh tokens for auth: false requests', async () => {
+    const fetchImpl = jest.fn().mockResolvedValue(jsonResponse(401, { status: 401 }));
+    const refreshAccessToken = jest.fn();
+    const client = createApiClient({
+      baseUrl: 'http://api.test',
+      fetchImpl,
+      getAccessToken: async () => 'token',
+      refreshAccessToken,
+    });
+    await expect(
+      client.request('/auth/login', { method: 'POST', body: {}, schema: Schema, auth: false }),
+    ).rejects.toBeInstanceOf(ApiError);
+    expect(fetchImpl.mock.calls[0][1].headers.Authorization).toBeUndefined();
+    expect(refreshAccessToken).not.toHaveBeenCalled();
+  });
+
+  it('gives up when the refresh does not produce a token', async () => {
+    const fetchImpl = jest.fn().mockResolvedValue(jsonResponse(401, { status: 401 }));
+    const client = createApiClient({
+      baseUrl: 'http://api.test',
+      fetchImpl,
+      getAccessToken: async () => 'token',
+      refreshAccessToken: async () => null,
+    });
+    await expect(client.request('/me', { schema: Schema })).rejects.toMatchObject({ status: 401 });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+});

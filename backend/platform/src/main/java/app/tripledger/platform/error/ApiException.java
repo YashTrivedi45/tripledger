@@ -39,6 +39,14 @@ public class ApiException extends RuntimeException {
         return new ApiException(ErrorCode.CONFLICT, detail);
     }
 
+    /** A single-field validation failure, shaped like bean-validation problems ({@code violations}). */
+    public static ApiException invalid(String field, String message) {
+        return new ApiException(
+                ErrorCode.VALIDATION_FAILED,
+                message,
+                Map.of("violations", java.util.List.of(Map.of("field", field, "message", message))));
+    }
+
     public static ApiException forbidden(String detail) {
         return new ApiException(ErrorCode.FORBIDDEN, detail);
     }

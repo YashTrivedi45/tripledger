@@ -23,7 +23,31 @@ public class ProblemExceptionMappers {
     @ServerExceptionMapper
     public Response mapApiException(ApiException e, UriInfo uri) {
         Problem problem = Problem.of(e.code(), e.getMessage(), path(uri)).withExtensions(e.extensions());
-        return build(problem);
+        Response.ResponseBuilder response = builder(problem);
+        if (e.code() == ErrorCode.UNAUTHORIZED) {
+            response.header("WWW-Authenticate", "Bearer");
+        }
+        Object retryAfter = e.extensions().get("retryAfterSeconds");
+        if (retryAfter != null) {
+            response.header("Retry-After", retryAfter.toString());
+        }
+        return response.build();
+    }
+
+    /** Missing, expired or invalid access token (requires quarkus.http.auth.proactive=false). */
+    @ServerExceptionMapper({
+        io.quarkus.security.UnauthorizedException.class,
+        io.quarkus.security.AuthenticationFailedException.class
+    })
+    public Response mapUnauthenticated(RuntimeException e, UriInfo uri) {
+        return builder(Problem.of(ErrorCode.UNAUTHORIZED, "Sign in to continue", path(uri)))
+                .header("WWW-Authenticate", "Bearer")
+                .build();
+    }
+
+    @ServerExceptionMapper
+    public Response mapForbidden(io.quarkus.security.ForbiddenException e, UriInfo uri) {
+        return build(Problem.of(ErrorCode.FORBIDDEN, "You are not allowed to do this", path(uri)));
     }
 
     @ServerExceptionMapper
@@ -70,10 +94,11 @@ public class ProblemExceptionMappers {
     }
 
     private static Response build(Problem problem) {
-        return Response.status(problem.status())
-                .type(Problem.MEDIA_TYPE)
-                .entity(problem)
-                .build();
+        return builder(problem).build();
+    }
+
+    private static Response.ResponseBuilder builder(Problem problem) {
+        return Response.status(problem.status()).type(Problem.MEDIA_TYPE).entity(problem);
     }
 
     private static String path(UriInfo uri) {
