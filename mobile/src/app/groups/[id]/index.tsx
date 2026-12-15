@@ -37,6 +37,15 @@ export default function GroupDetailScreen() {
         contentContainerStyle={styles.content}
       >
         <GroupHeader group={g} />
+        <View style={styles.actions}>
+          <Button
+            mode="contained-tonal"
+            icon="chat"
+            onPress={() => router.push({ pathname: '/groups/[id]/chat', params: { id } })}
+          >
+            Open chat
+          </Button>
+        </View>
         {isAdmin && (
           <View style={styles.actions}>
             <Button

@@ -8,8 +8,9 @@ import app.tripledger.identity.application.UserDirectory;
 import app.tripledger.platform.audit.AuditWriter;
 import app.tripledger.platform.error.ApiException;
 import app.tripledger.platform.error.ErrorCode;
+import app.tripledger.platform.mongo.MongoTransactional;
+import app.tripledger.platform.outbox.OutboxPublisher;
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.transaction.Transactional;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
@@ -33,14 +34,21 @@ public class GroupService {
     private final MemberRepository members;
     private final UserDirectory users;
     private final AuditWriter audit;
+    private final OutboxPublisher outbox;
     private final Clock clock;
 
     GroupService(
-            GroupRepository groups, MemberRepository members, UserDirectory users, AuditWriter audit, Clock clock) {
+            GroupRepository groups,
+            MemberRepository members,
+            UserDirectory users,
+            AuditWriter audit,
+            OutboxPublisher outbox,
+            Clock clock) {
         this.groups = groups;
         this.members = members;
         this.users = users;
         this.audit = audit;
+        this.outbox = outbox;
         this.clock = clock;
     }
 
@@ -71,7 +79,7 @@ public class GroupService {
     /** A group as seen from the caller's membership. */
     public record GroupView(Group group, Member me) {}
 
-    @Transactional
+    @MongoTransactional
     public GroupView create(ObjectId userId, CreateCommand cmd) {
         String name = cleanName(cmd.name());
         String currency = currency(cmd.currency() == null ? "INR" : cmd.currency());
@@ -129,7 +137,7 @@ public class GroupService {
                 .toList();
     }
 
-    @Transactional
+    @MongoTransactional
     public Group update(GroupAccessService.MemberContext ctx, UpdateCommand cmd) {
         requireAdmin(ctx);
         Group g = ctx.group();
@@ -183,7 +191,7 @@ public class GroupService {
     }
 
     /** Admin lifecycle changes available before settlement exists: archive and unarchive. */
-    @Transactional
+    @MongoTransactional
     public Group setStatus(GroupAccessService.MemberContext ctx, GroupStatus target) {
         requireAdmin(ctx);
         Group g = ctx.group();
@@ -208,13 +216,17 @@ public class GroupService {
      * Soft delete: the group disappears for everyone but its records are kept. (Blocking deletion while balances
      * are open is added with the ledger, Phase 5.)
      */
-    @Transactional
+    @MongoTransactional
     public void delete(GroupAccessService.MemberContext ctx) {
         requireAdmin(ctx);
         Group g = ctx.group();
         groups.updateIfVersion(withStatus(g, GroupStatus.DELETED)).orElseThrow(GroupService::stale);
         audit.record(new AuditWriter.Entry(
                 g.id(), ctx.member().userId(), ctx.memberId(), "GROUP_DELETED", "group", g.id(), null));
+        outbox.publish(
+                g.id(),
+                GroupEvents.GROUP_DELETED,
+                Map.of("actorMemberId", ctx.memberId().toHexString()));
     }
 
     private Group withStatus(Group g, GroupStatus status) {

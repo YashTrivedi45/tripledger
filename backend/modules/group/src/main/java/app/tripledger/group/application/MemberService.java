@@ -8,9 +8,10 @@ import app.tripledger.platform.audit.AuditWriter;
 import app.tripledger.platform.error.ApiException;
 import app.tripledger.platform.error.ErrorCode;
 import app.tripledger.platform.id.Ids;
+import app.tripledger.platform.mongo.MongoTransactional;
+import app.tripledger.platform.outbox.OutboxPublisher;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Instance;
-import jakarta.transaction.Transactional;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -32,6 +33,7 @@ public class MemberService {
     private final MemberRepository members;
     private final Instance<MemberRemovalGuard> removalGuards;
     private final AuditWriter audit;
+    private final OutboxPublisher outbox;
     private final Clock clock;
 
     MemberService(
@@ -39,11 +41,13 @@ public class MemberService {
             MemberRepository members,
             Instance<MemberRemovalGuard> removalGuards,
             AuditWriter audit,
+            OutboxPublisher outbox,
             Clock clock) {
         this.groups = groups;
         this.members = members;
         this.removalGuards = removalGuards;
         this.audit = audit;
+        this.outbox = outbox;
         this.clock = clock;
     }
 
@@ -65,7 +69,7 @@ public class MemberService {
      * Admin adds people who haven't joined the app yet (e.g. all 14 trip members up front). They can take part in
      * expenses immediately and later claim their place through an invite.
      */
-    @Transactional
+    @MongoTransactional
     public List<Member> addPlaceholders(GroupAccessService.MemberContext ctx, List<NewMember> requested) {
         GroupService.requireAdmin(ctx);
         if (requested == null || requested.isEmpty() || requested.size() > MAX_BATCH) {
@@ -116,10 +120,16 @@ public class MemberService {
                 "group",
                 ctx.groupId(),
                 Map.of("count", created.size())));
+        outbox.publish(
+                ctx.groupId(),
+                GroupEvents.MEMBERS_ADDED,
+                Map.of(
+                        "actorMemberId", ctx.memberId().toHexString(),
+                        "names", created.stream().map(Member::displayName).toList()));
         return created;
     }
 
-    @Transactional
+    @MongoTransactional
     public Member update(GroupAccessService.MemberContext ctx, String rawMemberId, UpdateCommand cmd) {
         Member target = get(ctx, rawMemberId);
         boolean self = target.id().equals(ctx.memberId());
@@ -193,7 +203,7 @@ public class MemberService {
     }
 
     /** Removes a member (admin) or leaves the group (self). */
-    @Transactional
+    @MongoTransactional
     public void remove(GroupAccessService.MemberContext ctx, String rawMemberId) {
         Member target = get(ctx, rawMemberId);
         boolean self = target.id().equals(ctx.memberId());
@@ -235,6 +245,22 @@ public class MemberService {
                 "member",
                 target.id(),
                 null));
+        outbox.publish(
+                ctx.groupId(), self ? GroupEvents.MEMBER_LEFT : GroupEvents.MEMBER_REMOVED, payload(target, ctx));
+    }
+
+    /** Event payload describing a member (and who acted). */
+    static Map<String, Object> payload(Member m, GroupAccessService.MemberContext actor) {
+        Map<String, Object> p = new HashMap<>();
+        p.put("memberId", m.id().toHexString());
+        p.put("displayName", m.displayName());
+        if (m.userId() != null) {
+            p.put("userId", m.userId().toHexString());
+        }
+        if (actor != null) {
+            p.put("actorMemberId", actor.memberId().toHexString());
+        }
+        return p;
     }
 
     MembershipRules.MemberFacts facts(Group group, Member m) {

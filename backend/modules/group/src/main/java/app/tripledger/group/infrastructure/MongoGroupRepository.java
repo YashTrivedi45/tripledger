@@ -3,10 +3,11 @@ package app.tripledger.group.infrastructure;
 import app.tripledger.group.application.Group;
 import app.tripledger.group.application.GroupRepository;
 import app.tripledger.group.domain.GroupStatus;
+import app.tripledger.platform.mongo.Collections;
 import app.tripledger.platform.mongo.MongoTx;
+import com.mongodb.client.MongoCollection;
 import com.mongodb.client.model.Filters;
 import com.mongodb.client.model.Updates;
-import io.quarkus.mongodb.panache.PanacheMongoRepositoryBase;
 import jakarta.enterprise.context.ApplicationScoped;
 import java.util.Collection;
 import java.util.List;
@@ -16,26 +17,24 @@ import org.bson.types.ObjectId;
 @ApplicationScoped
 class MongoGroupRepository implements GroupRepository {
 
-    @ApplicationScoped
-    static class Documents implements PanacheMongoRepositoryBase<GroupDocument, ObjectId> {}
+    private final MongoCollection<GroupDocument> groups;
 
-    private final Documents documents;
-
-    MongoGroupRepository(Documents documents) {
-        this.documents = documents;
+    MongoGroupRepository(Collections collections) {
+        this.groups = collections.of(GroupDocument.class);
     }
 
     @Override
     public Group insert(Group group) {
         GroupDocument d = toDocument(group);
         d.memberSeq = group.memberCount();
-        documents.persist(d);
+        MongoTx.insert(groups, d);
         return toGroup(d);
     }
 
     @Override
     public Optional<Group> findById(ObjectId id) {
-        return documents.findByIdOptional(id).map(MongoGroupRepository::toGroup);
+        return Optional.ofNullable(MongoTx.findOne(groups, Filters.eq("_id", id)))
+                .map(MongoGroupRepository::toGroup);
     }
 
     @Override
@@ -43,7 +42,7 @@ class MongoGroupRepository implements GroupRepository {
         if (ids.isEmpty()) {
             return List.of();
         }
-        return documents.list("_id in ?1", List.copyOf(ids)).stream()
+        return MongoTx.list(groups, Filters.in("_id", ids), null).stream()
                 .map(MongoGroupRepository::toGroup)
                 .toList();
     }
@@ -54,8 +53,7 @@ class MongoGroupRepository implements GroupRepository {
         // solely by their own atomic operations so a concurrent join cannot be lost.
         GroupDocument d = toDocument(group);
         GroupDocument saved = MongoTx.findOneAndUpdate(
-                documents.mongoCollection(),
-                GroupDocument.class,
+                groups,
                 Filters.and(Filters.eq("_id", group.id()), Filters.eq("version", group.version())),
                 Updates.combine(
                         Updates.set("name", d.name),
@@ -74,11 +72,7 @@ class MongoGroupRepository implements GroupRepository {
 
     @Override
     public int nextJoinOrder(ObjectId groupId) {
-        GroupDocument d = MongoTx.findOneAndUpdate(
-                documents.mongoCollection(),
-                GroupDocument.class,
-                Filters.eq("_id", groupId),
-                Updates.inc("memberSeq", 1));
+        GroupDocument d = MongoTx.findOneAndUpdate(groups, Filters.eq("_id", groupId), Updates.inc("memberSeq", 1));
         if (d == null) {
             throw new IllegalStateException("Group not found: " + groupId);
         }
@@ -87,11 +81,7 @@ class MongoGroupRepository implements GroupRepository {
 
     @Override
     public void adjustMemberCount(ObjectId groupId, int delta) {
-        MongoTx.updateOne(
-                documents.mongoCollection(),
-                GroupDocument.class,
-                Filters.eq("_id", groupId),
-                Updates.inc("memberCount", delta));
+        MongoTx.updateOne(groups, Filters.eq("_id", groupId), Updates.inc("memberCount", delta));
     }
 
     static Group toGroup(GroupDocument d) {

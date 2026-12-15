@@ -1,7 +1,7 @@
 # TripLedger — Architecture & Implementation Plan (Phase 1)
 
 > Working name: **TripLedger**. AI-powered group expense, common-fund and settlement app.
-> Status: Phase 1 approved 2026-12-15. Phase 2 (project initialization) complete — see `docs/phases/PHASE-2.md`. Phase 3 (authentication & group management) complete — see `docs/phases/PHASE-3.md`, including deviations from this plan.
+> Status: Phase 1 approved 2026-12-15. Phase 2 (project initialization) complete — see `docs/phases/PHASE-2.md`. Phase 3 (authentication & group management) complete — see `docs/phases/PHASE-3.md`. Phase 4 (chat & real-time) complete — see `docs/phases/PHASE-4.md`; both list deviations from this plan.
 > Date: 2026-12-15
 
 ---
@@ -773,7 +773,7 @@ Idempotency-Key: 4b1d…
 | `ack {groupId, seq}` | `payment.updated`, `settlement.updated`, `member.updated` |
 | `ping` | `resync.required {groupId}` if gap too large |
 
-Messages are **sent via REST** (gets idempotency, validation, auth uniformly); WebSocket is for delivery. On reconnect the client subscribes with `lastSeq` and the server replays missed events (or tells it to refetch). Horizontal scaling later: outbox dispatcher publishes to a broker; each node fans out to its sockets.
+*Implemented in Phase 4 with `subscribe {groupId, afterRev}` instead of `lastSeq`: a per-group `rev` counter changes on every create, edit and delete, so replays include edits and deletes — see `docs/phases/PHASE-4.md`.* Messages are **sent via REST** (gets idempotency, validation, auth uniformly); WebSocket is for delivery. On reconnect the client subscribes with `lastSeq` and the server replays missed events (or tells it to refetch). Horizontal scaling later: outbox dispatcher publishes to a broker; each node fans out to its sockets.
 
 ---
 

@@ -6,11 +6,11 @@ import app.tripledger.identity.domain.ProfileRules;
 import app.tripledger.platform.audit.AuditWriter;
 import app.tripledger.platform.error.ApiException;
 import app.tripledger.platform.error.ErrorCode;
+import app.tripledger.platform.mongo.MongoTransactional;
 import app.tripledger.platform.ratelimit.RateLimiter;
 import io.smallrye.config.ConfigMapping;
 import io.smallrye.config.WithDefault;
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.transaction.Transactional;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -87,7 +87,7 @@ public class AuthService {
     /** A signed-in session: short-lived access token plus a rotating refresh token. */
     public record Session(User user, String accessToken, long expiresInSeconds, String refreshToken) {}
 
-    @Transactional
+    @MongoTransactional
     public Session register(RegisterCommand cmd, String clientIp) {
         rateLimiter.check("register-ip:" + clientIp, limits.registrationsPerIpPerHour(), Duration.ofHours(1));
 
@@ -184,7 +184,7 @@ public class AuthService {
     }
 
     /** Changes the password and signs out every other session. */
-    @Transactional
+    @MongoTransactional
     public void changePassword(ObjectId userId, String sessionId, String currentPassword, String newPassword) {
         User user = users.findById(userId).orElseThrow(() -> ApiException.notFound("User"));
         if (currentPassword == null || !hasher.verify(currentPassword, user.passwordHash())) {

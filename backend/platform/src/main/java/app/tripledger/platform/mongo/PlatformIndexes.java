@@ -32,5 +32,15 @@ public class PlatformIndexes {
                 db, "audit_logs", Indexes.descending("groupId", "createdAt"), new IndexOptions().name("ix_group_time"));
         MongoIndexes.ensure(
                 db, "audit_logs", Indexes.ascending("entityType", "entityId"), new IndexOptions().name("ix_entity"));
+        MongoIndexes.ensure(
+                db,
+                "outbox_events",
+                Indexes.ascending("status", "availableAt"),
+                new IndexOptions().name("ix_status_available"));
+        MongoIndexes.ensure(
+                db,
+                "outbox_events",
+                Indexes.ascending("processedAt"),
+                new IndexOptions().expireAfter(7L, TimeUnit.DAYS).name("ttl_processed"));
     }
 }

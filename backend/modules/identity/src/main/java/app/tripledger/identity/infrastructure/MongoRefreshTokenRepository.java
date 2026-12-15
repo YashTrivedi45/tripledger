@@ -1,19 +1,24 @@
 package app.tripledger.identity.infrastructure;
 
 import app.tripledger.identity.application.RefreshTokenRepository;
+import app.tripledger.platform.mongo.Collections;
+import app.tripledger.platform.mongo.MongoTx;
+import com.mongodb.client.MongoCollection;
 import com.mongodb.client.model.Filters;
-import com.mongodb.client.model.FindOneAndUpdateOptions;
-import com.mongodb.client.model.ReturnDocument;
 import com.mongodb.client.model.Updates;
-import io.quarkus.mongodb.panache.PanacheMongoRepositoryBase;
 import jakarta.enterprise.context.ApplicationScoped;
 import java.time.Instant;
 import java.util.Optional;
 import org.bson.types.ObjectId;
 
 @ApplicationScoped
-class MongoRefreshTokenRepository
-        implements RefreshTokenRepository, PanacheMongoRepositoryBase<RefreshTokenDocument, ObjectId> {
+class MongoRefreshTokenRepository implements RefreshTokenRepository {
+
+    private final MongoCollection<RefreshTokenDocument> tokens;
+
+    MongoRefreshTokenRepository(Collections collections) {
+        this.tokens = collections.of(RefreshTokenDocument.class);
+    }
 
     @Override
     public void insert(ObjectId userId, ObjectId familyId, String tokenHash, Instant createdAt, Instant expiresAt) {
@@ -24,53 +29,53 @@ class MongoRefreshTokenRepository
         d.tokenHash = tokenHash;
         d.createdAt = createdAt;
         d.expiresAt = expiresAt;
-        persist(d);
+        MongoTx.insert(tokens, d);
     }
 
     @Override
     public Optional<StoredToken> consume(String tokenHash, Instant now) {
-        RefreshTokenDocument d = mongoCollection()
-                .findOneAndUpdate(
-                        Filters.and(
-                                Filters.eq("tokenHash", tokenHash),
-                                Filters.eq("usedAt", null),
-                                Filters.eq("revokedAt", null),
-                                Filters.gt("expiresAt", now)),
-                        Updates.set("usedAt", now),
-                        new FindOneAndUpdateOptions().returnDocument(ReturnDocument.AFTER));
+        RefreshTokenDocument d = MongoTx.findOneAndUpdate(
+                tokens,
+                Filters.and(
+                        Filters.eq("tokenHash", tokenHash),
+                        Filters.eq("usedAt", null),
+                        Filters.eq("revokedAt", null),
+                        Filters.gt("expiresAt", now)),
+                Updates.set("usedAt", now));
         return Optional.ofNullable(d).map(MongoRefreshTokenRepository::toStored);
     }
 
     @Override
     public Optional<StoredToken> findByHash(String tokenHash) {
-        return find("tokenHash", tokenHash).firstResultOptional().map(MongoRefreshTokenRepository::toStored);
+        return Optional.ofNullable(MongoTx.findOne(tokens, Filters.eq("tokenHash", tokenHash)))
+                .map(MongoRefreshTokenRepository::toStored);
     }
 
     @Override
     public void revokeFamily(ObjectId familyId, Instant now) {
-        mongoCollection()
-                .updateMany(
-                        Filters.and(Filters.eq("familyId", familyId), Filters.eq("revokedAt", null)),
-                        Updates.set("revokedAt", now));
+        MongoTx.updateMany(
+                tokens,
+                Filters.and(Filters.eq("familyId", familyId), Filters.eq("revokedAt", null)),
+                Updates.set("revokedAt", now));
     }
 
     @Override
     public void revokeAllForUser(ObjectId userId, Instant now) {
-        mongoCollection()
-                .updateMany(
-                        Filters.and(Filters.eq("userId", userId), Filters.eq("revokedAt", null)),
-                        Updates.set("revokedAt", now));
+        MongoTx.updateMany(
+                tokens,
+                Filters.and(Filters.eq("userId", userId), Filters.eq("revokedAt", null)),
+                Updates.set("revokedAt", now));
     }
 
     @Override
     public void revokeAllForUserExcept(ObjectId userId, ObjectId keepFamilyId, Instant now) {
-        mongoCollection()
-                .updateMany(
-                        Filters.and(
-                                Filters.eq("userId", userId),
-                                Filters.ne("familyId", keepFamilyId),
-                                Filters.eq("revokedAt", null)),
-                        Updates.set("revokedAt", now));
+        MongoTx.updateMany(
+                tokens,
+                Filters.and(
+                        Filters.eq("userId", userId),
+                        Filters.ne("familyId", keepFamilyId),
+                        Filters.eq("revokedAt", null)),
+                Updates.set("revokedAt", now));
     }
 
     private static StoredToken toStored(RefreshTokenDocument d) {

@@ -31,10 +31,10 @@
             <groupId>io.quarkus</groupId>
             <artifactId>quarkus-mongodb-panache</artifactId>
         </dependency>
-        <!-- Enables @Transactional for MongoDB with Panache (multi-document transactions) -->
+        <!-- Outbox dispatcher polling -->
         <dependency>
             <groupId>io.quarkus</groupId>
-            <artifactId>quarkus-narayana-jta</artifactId>
+            <artifactId>quarkus-scheduler</artifactId>
         </dependency>
         <!-- @Operation/@Tag annotations for module REST resources (OpenAPI generated in the app module) -->
         <dependency>

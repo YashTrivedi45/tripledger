@@ -22,3 +22,12 @@ export function parseIsoDate(input: string): string | null | false {
   const date = new Date(Date.UTC(y, m - 1, d));
   return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d ? s : false;
 }
+
+/** "14:05" for today, "12 Dec, 14:05" otherwise, in the phone's time zone. */
+export function formatMessageTime(iso: string, now = new Date()): string {
+  const d = new Date(iso);
+  const time = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  const sameDay =
+    d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+  return sameDay ? time : `${d.getDate()} ${MONTHS[d.getMonth()]}, ${time}`;
+}

@@ -10,9 +10,10 @@ import app.tripledger.platform.error.ApiException;
 import app.tripledger.platform.error.ErrorCode;
 import app.tripledger.platform.id.Ids;
 import app.tripledger.platform.mongo.MongoErrors;
+import app.tripledger.platform.mongo.MongoTransactional;
+import app.tripledger.platform.outbox.OutboxPublisher;
 import app.tripledger.platform.ratelimit.RateLimiter;
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.transaction.Transactional;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -40,6 +41,7 @@ public class InvitationService {
     private final UserDirectory users;
     private final RateLimiter rateLimiter;
     private final AuditWriter audit;
+    private final OutboxPublisher outbox;
     private final Clock clock;
 
     InvitationService(
@@ -51,6 +53,7 @@ public class InvitationService {
             UserDirectory users,
             RateLimiter rateLimiter,
             AuditWriter audit,
+            OutboxPublisher outbox,
             Clock clock) {
         this.groups = groups;
         this.members = members;
@@ -60,6 +63,7 @@ public class InvitationService {
         this.users = users;
         this.rateLimiter = rateLimiter;
         this.audit = audit;
+        this.outbox = outbox;
         this.clock = clock;
     }
 
@@ -73,7 +77,7 @@ public class InvitationService {
             List<Member> claimablePlaceholders,
             boolean alreadyMember) {}
 
-    @Transactional
+    @MongoTransactional
     public Invitation create(GroupAccessService.MemberContext ctx, CreateCommand cmd) {
         GroupService.requireAdmin(ctx);
         if (!ctx.group().acceptsNewMembers()) {
@@ -133,7 +137,7 @@ public class InvitationService {
         return invitations.listByGroup(ctx.groupId());
     }
 
-    @Transactional
+    @MongoTransactional
     public void revoke(GroupAccessService.MemberContext ctx, String rawInvitationId) {
         GroupService.requireAdmin(ctx);
         ObjectId id = Ids.parse(rawInvitationId, "Invitation");
@@ -165,7 +169,7 @@ public class InvitationService {
      * Joins the group. Idempotent for existing members. {@code claimMemberId} takes over a placeholder;
      * {@code displayName} overrides the profile name for a new member.
      */
-    @Transactional
+    @MongoTransactional
     public GroupAccessService.MemberContext accept(
             ObjectId userId, String rawCode, String claimMemberId, String displayName) {
         Invitation inv = usableInvitation(userId, rawCode);
@@ -267,6 +271,11 @@ public class InvitationService {
         }
         audit.record(new AuditWriter.Entry(
                 group.id(), userId, joined.id(), action, "member", joined.id(), Map.of("invitationId", inv.id())));
+        Map<String, Object> event = MemberService.payload(joined, null);
+        if (claimMemberId != null) {
+            event.put("claimedPlaceholder", true);
+        }
+        outbox.publish(group.id(), GroupEvents.MEMBER_JOINED, event);
         return new GroupAccessService.MemberContext(groups.findById(group.id()).orElseThrow(), joined);
     }
 

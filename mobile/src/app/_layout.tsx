@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { sessionManager } from '@/api';
 import { useSession } from '@/auth/session';
 import { LoadingView } from '@/components/LoadingView';
+import { RealtimeBridge } from '@/features/chat/RealtimeBridge';
 import { AppProviders } from '@/providers/AppProviders';
 
 export default function RootLayout() {
@@ -18,6 +19,7 @@ export default function RootLayout() {
 
 function RootStack() {
   const status = useSession((s) => s.status);
+  const userId = useSession((s) => s.user?.id);
 
   useEffect(() => {
     void sessionManager.restore();
@@ -27,20 +29,24 @@ function RootStack() {
 
   const signedIn = status === 'signedIn';
   return (
-    <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal' }}>
-      <Stack.Protected guard={!signedIn}>
-        <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-      </Stack.Protected>
-      <Stack.Protected guard={signedIn}>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="groups/new" options={{ title: 'New group', presentation: 'modal' }} />
-        <Stack.Screen name="groups/[id]/index" options={{ title: 'Group' }} />
-        <Stack.Screen name="groups/[id]/invite" options={{ title: 'Invite people' }} />
-        <Stack.Screen name="groups/[id]/add-members" options={{ title: 'Add members' }} />
-        <Stack.Screen name="join/index" options={{ title: 'Join a group' }} />
-      </Stack.Protected>
-      {/* Reachable from a deep link while signed out; it sends the user to sign in and back. */}
-      <Stack.Screen name="join/[code]" options={{ title: 'Join group' }} />
-    </Stack>
+    <>
+      {signedIn && userId && <RealtimeBridge userId={userId} />}
+      <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal' }}>
+        <Stack.Protected guard={!signedIn}>
+          <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+        </Stack.Protected>
+        <Stack.Protected guard={signedIn}>
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="groups/new" options={{ title: 'New group', presentation: 'modal' }} />
+          <Stack.Screen name="groups/[id]/index" options={{ title: 'Group' }} />
+          <Stack.Screen name="groups/[id]/invite" options={{ title: 'Invite people' }} />
+          <Stack.Screen name="groups/[id]/add-members" options={{ title: 'Add members' }} />
+          <Stack.Screen name="groups/[id]/chat" options={{ title: 'Chat' }} />
+          <Stack.Screen name="join/index" options={{ title: 'Join a group' }} />
+        </Stack.Protected>
+        {/* Reachable from a deep link while signed out; it sends the user to sign in and back. */}
+        <Stack.Screen name="join/[code]" options={{ title: 'Join group' }} />
+      </Stack>
+    </>
   );
 }

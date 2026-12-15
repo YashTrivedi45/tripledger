@@ -37,6 +37,11 @@ public record Group(
         return status != GroupStatus.DELETED;
     }
 
+    /** Archived groups keep their history but accept no new messages or changes. */
+    public boolean isReadOnly() {
+        return status == GroupStatus.ARCHIVED;
+    }
+
     public boolean acceptsNewMembers() {
         return status == GroupStatus.ACTIVE || status == GroupStatus.SETTLING;
     }

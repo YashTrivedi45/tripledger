@@ -96,6 +96,23 @@ class ArchitectureRulesTest {
         return m.matches() ? m.group(1) : null;
     }
 
+    /**
+     * MongoDB transactions go through {@code @MongoTransactional} and {@code MongoTx} only. JTA {@code @Transactional}
+     * would commit Mongo in an afterCompletion callback that swallows commit failures, and Panache repositories
+     * bypass the transaction's session.
+     */
+    @ArchTest
+    static final ArchRule mongoAccessGoesThroughMongoTx = noClasses()
+            .that()
+            .resideInAPackage("app.tripledger..")
+            .should()
+            .dependOnClassesThat()
+            .haveFullyQualifiedName("jakarta.transaction.Transactional")
+            .orShould()
+            .dependOnClassesThat()
+            .haveNameMatching("io\\.quarkus\\.mongodb\\.panache\\.(PanacheMongo|reactive).*")
+            .allowEmptyShould(true);
+
     /** The AI module may propose, never post: it must not touch finance internals. */
     @ArchTest
     static final ArchRule aiCannotTouchFinanceInternals = noClasses()

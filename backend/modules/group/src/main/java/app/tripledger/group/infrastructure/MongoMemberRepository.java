@@ -5,11 +5,12 @@ import app.tripledger.group.application.MemberRepository;
 import app.tripledger.group.domain.GroupRole;
 import app.tripledger.group.domain.MemberNames;
 import app.tripledger.group.domain.MemberStatus;
+import app.tripledger.platform.mongo.Collections;
 import app.tripledger.platform.mongo.MongoErrors;
 import app.tripledger.platform.mongo.MongoTx;
+import com.mongodb.client.MongoCollection;
 import com.mongodb.client.model.Filters;
-import io.quarkus.mongodb.panache.PanacheMongoRepositoryBase;
-import io.quarkus.panache.common.Sort;
+import com.mongodb.client.model.Sorts;
 import jakarta.enterprise.context.ApplicationScoped;
 import java.util.List;
 import java.util.Optional;
@@ -18,20 +19,17 @@ import org.bson.types.ObjectId;
 @ApplicationScoped
 class MongoMemberRepository implements MemberRepository {
 
-    @ApplicationScoped
-    static class Documents implements PanacheMongoRepositoryBase<MemberDocument, ObjectId> {}
+    private final MongoCollection<MemberDocument> members;
 
-    private final Documents documents;
-
-    MongoMemberRepository(Documents documents) {
-        this.documents = documents;
+    MongoMemberRepository(Collections collections) {
+        this.members = collections.of(MemberDocument.class);
     }
 
     @Override
     public Member insert(Member member) {
         MemberDocument d = toDocument(member);
         try {
-            documents.persist(d);
+            MongoTx.insert(members, d);
         } catch (RuntimeException e) {
             throw translate(e);
         }
@@ -40,37 +38,33 @@ class MongoMemberRepository implements MemberRepository {
 
     @Override
     public Optional<Member> findById(ObjectId groupId, ObjectId memberId) {
-        return documents
-                .find("_id = ?1 and groupId = ?2", memberId, groupId)
-                .firstResultOptional()
-                .map(MongoMemberRepository::toMember);
+        return one(Filters.and(Filters.eq("_id", memberId), Filters.eq("groupId", groupId)));
     }
 
     @Override
     public Optional<Member> findByUser(ObjectId groupId, ObjectId userId) {
-        return documents
-                .find("groupId = ?1 and userId = ?2", groupId, userId)
-                .firstResultOptional()
-                .map(MongoMemberRepository::toMember);
+        return one(Filters.and(Filters.eq("groupId", groupId), Filters.eq("userId", userId)));
     }
 
     @Override
     public List<Member> findActiveByUser(ObjectId userId) {
-        return documents.list("userId = ?1 and status = ?2", userId, MemberStatus.ACTIVE.name()).stream()
+        return MongoTx.list(
+                        members,
+                        Filters.and(Filters.eq("userId", userId), Filters.eq("status", MemberStatus.ACTIVE.name())),
+                        null)
+                .stream()
                 .map(MongoMemberRepository::toMember)
                 .toList();
     }
 
     @Override
     public List<Member> listByGroup(ObjectId groupId, boolean includeRemoved) {
-        var docs = includeRemoved
-                ? documents.list("groupId", Sort.ascending("joinOrder"), groupId)
-                : documents.list(
-                        "groupId = ?1 and status != ?2",
-                        Sort.ascending("joinOrder"),
-                        groupId,
-                        MemberStatus.REMOVED.name());
-        return docs.stream().map(MongoMemberRepository::toMember).toList();
+        var filter = includeRemoved
+                ? Filters.eq("groupId", groupId)
+                : Filters.and(Filters.eq("groupId", groupId), Filters.ne("status", MemberStatus.REMOVED.name()));
+        return MongoTx.list(members, filter, Sorts.ascending("joinOrder")).stream()
+                .map(MongoMemberRepository::toMember)
+                .toList();
     }
 
     @Override
@@ -79,8 +73,7 @@ class MongoMemberRepository implements MemberRepository {
         replacement.version = member.version() + 1;
         try {
             MemberDocument saved = MongoTx.findOneAndReplace(
-                    documents.mongoCollection(),
-                    MemberDocument.class,
+                    members,
                     Filters.and(
                             Filters.eq("_id", member.id()),
                             Filters.eq("groupId", member.groupId()),
@@ -95,12 +88,15 @@ class MongoMemberRepository implements MemberRepository {
     @Override
     public long countActiveAdmins(ObjectId groupId) {
         return MongoTx.count(
-                documents.mongoCollection(),
-                MemberDocument.class,
+                members,
                 Filters.and(
                         Filters.eq("groupId", groupId),
                         Filters.eq("role", GroupRole.ADMIN.name()),
                         Filters.eq("status", MemberStatus.ACTIVE.name())));
+    }
+
+    private Optional<Member> one(org.bson.conversions.Bson filter) {
+        return Optional.ofNullable(MongoTx.findOne(members, filter)).map(MongoMemberRepository::toMember);
     }
 
     private static RuntimeException translate(RuntimeException e) {

@@ -2,8 +2,11 @@ package app.tripledger.identity.infrastructure;
 
 import app.tripledger.identity.application.User;
 import app.tripledger.identity.application.UserRepository;
+import app.tripledger.platform.mongo.Collections;
 import app.tripledger.platform.mongo.MongoErrors;
-import io.quarkus.mongodb.panache.PanacheMongoRepositoryBase;
+import app.tripledger.platform.mongo.MongoTx;
+import com.mongodb.client.MongoCollection;
+import com.mongodb.client.model.Filters;
 import jakarta.enterprise.context.ApplicationScoped;
 import java.util.Optional;
 import org.bson.types.ObjectId;
@@ -11,24 +14,22 @@ import org.bson.types.ObjectId;
 @ApplicationScoped
 class MongoUserRepository implements UserRepository {
 
-    /** Panache access to the collection; kept separate so its method names don't clash with the port. */
-    @ApplicationScoped
-    static class Documents implements PanacheMongoRepositoryBase<UserDocument, ObjectId> {}
+    private final MongoCollection<UserDocument> users;
 
-    private final Documents documents;
-
-    MongoUserRepository(Documents documents) {
-        this.documents = documents;
+    MongoUserRepository(Collections collections) {
+        this.users = collections.of(UserDocument.class);
     }
 
     @Override
     public Optional<User> findById(ObjectId id) {
-        return documents.findByIdOptional(id).map(MongoUserRepository::toUser);
+        return Optional.ofNullable(MongoTx.findOne(users, Filters.eq("_id", id)))
+                .map(MongoUserRepository::toUser);
     }
 
     @Override
     public Optional<User> findByEmail(String normalizedEmail) {
-        return documents.find("email", normalizedEmail).firstResultOptional().map(MongoUserRepository::toUser);
+        return Optional.ofNullable(MongoTx.findOne(users, Filters.eq("email", normalizedEmail)))
+                .map(MongoUserRepository::toUser);
     }
 
     @Override
@@ -36,7 +37,7 @@ class MongoUserRepository implements UserRepository {
         UserDocument doc = toDocument(user);
         doc.id = new ObjectId();
         try {
-            documents.persist(doc);
+            MongoTx.insert(users, doc);
         } catch (RuntimeException e) {
             throw translate(e);
         }
@@ -47,7 +48,7 @@ class MongoUserRepository implements UserRepository {
     public User update(User user) {
         UserDocument doc = toDocument(user);
         try {
-            documents.update(doc);
+            MongoTx.findOneAndReplace(users, Filters.eq("_id", doc.id), doc);
         } catch (RuntimeException e) {
             throw translate(e);
         }
