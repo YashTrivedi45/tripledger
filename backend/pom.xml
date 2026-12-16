@@ -38,6 +38,7 @@
         <jqwik.version>1.10.2</jqwik.version>
         <assertj.version>3.27.7</assertj.version>
         <anthropic-java.version>3.22.0</anthropic-java.version>
+        <awssdk.version>2.61.1</awssdk.version>
 
         <compiler-plugin.version>3.14.1</compiler-plugin.version>
         <surefire-plugin.version>3.5.4</surefire-plugin.version>
@@ -48,6 +49,13 @@
 
     <dependencyManagement>
         <dependencies>
+            <dependency>
+                <groupId>software.amazon.awssdk</groupId>
+                <artifactId>bom</artifactId>
+                <version>${awssdk.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
             <dependency>
                 <groupId>${quarkus.platform.group-id}</groupId>
                 <artifactId>${quarkus.platform.artifact-id}</artifactId>

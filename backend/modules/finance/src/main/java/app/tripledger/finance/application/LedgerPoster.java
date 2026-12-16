@@ -108,11 +108,14 @@ public class LedgerPoster {
         if (j.type() == JournalType.REVERSAL) {
             return FundTransaction.REVERSAL;
         }
+        if (j.type() == JournalType.FUND_PAYOUT) {
+            return FundTransaction.PAYOUT;
+        }
         return j.type() == JournalType.CONTRIBUTION ? FundTransaction.CONTRIBUTION : FundTransaction.EXPENSE;
     }
 
     private static ObjectId fundMember(Journal j) {
-        if (j.effectiveType() != JournalType.CONTRIBUTION) {
+        if (j.effectiveType() != JournalType.CONTRIBUTION && j.effectiveType() != JournalType.FUND_PAYOUT) {
             return null;
         }
         return j.lines().stream()

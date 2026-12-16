@@ -84,6 +84,12 @@ class FinanceIndexes {
                         .partialFilterExpression(Filters.type("reference", "string"))
                         .name("ux_group_reference"));
 
+        // One stored plan per version; the latest version is the current plan.
+        MongoIndexes.ensure(
+                db,
+                "settlements",
+                Indexes.compoundIndex(Indexes.ascending("groupId"), Indexes.descending("planVersion")),
+                new IndexOptions().unique(true).name("ux_group_version"));
         MongoIndexes.ensure(
                 db,
                 "common_fund_transactions",

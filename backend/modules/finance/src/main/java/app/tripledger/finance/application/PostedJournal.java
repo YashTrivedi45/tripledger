@@ -23,5 +23,6 @@ public record PostedJournal(
 
         public static final String EXPENSE = "EXPENSE";
         public static final String CONTRIBUTION = "CONTRIBUTION";
+        public static final String PAYMENT = "PAYMENT";
     }
 }

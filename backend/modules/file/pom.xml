@@ -20,6 +20,43 @@
             <groupId>app.tripledger</groupId>
             <artifactId>tripledger-platform</artifactId>
         </dependency>
+        <dependency>
+            <groupId>app.tripledger</groupId>
+            <artifactId>tripledger-group</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>app.tripledger</groupId>
+            <artifactId>tripledger-finance</artifactId>
+        </dependency>
+        <!-- S3-compatible object storage (SeaweedFS locally; S3 or R2 in production). -->
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>s3</artifactId>
+            <exclusions>
+                <exclusion>
+                    <groupId>software.amazon.awssdk</groupId>
+                    <artifactId>apache-client</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>software.amazon.awssdk</groupId>
+                    <artifactId>netty-nio-client</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>url-connection-client</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>

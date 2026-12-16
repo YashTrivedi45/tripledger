@@ -12,6 +12,12 @@ public final class FinanceEvents {
     public static final String CONTRIBUTION_CONFIRMED = "finance.contribution-confirmed";
     public static final String CONTRIBUTION_REJECTED = "finance.contribution-rejected";
     public static final String CONTRIBUTION_REVERSED = "finance.contribution-reversed";
+    public static final String SETTLEMENT_PUBLISHED = "finance.settlement-published";
+    public static final String SETTLEMENT_PAYMENT_POSTED = "finance.settlement-payment-posted";
+    /** Published by the payment module: someone recorded a settlement payment that awaits confirmation. */
+    public static final String SETTLEMENT_PAYMENT_CLAIMED = "finance.settlement-payment-claimed";
+    /** Published by the payment module: a recorded payment was withdrawn before confirmation. */
+    public static final String SETTLEMENT_PAYMENT_CANCELLED = "finance.settlement-payment-cancelled";
 
     public static final java.util.Set<String> ALL = java.util.Set.of(
             EXPENSE_PROPOSED,
@@ -22,7 +28,11 @@ public final class FinanceEvents {
             CONTRIBUTION_PROPOSED,
             CONTRIBUTION_CONFIRMED,
             CONTRIBUTION_REJECTED,
-            CONTRIBUTION_REVERSED);
+            CONTRIBUTION_REVERSED,
+            SETTLEMENT_PUBLISHED,
+            SETTLEMENT_PAYMENT_POSTED,
+            SETTLEMENT_PAYMENT_CLAIMED,
+            SETTLEMENT_PAYMENT_CANCELLED);
 
     private FinanceEvents() {}
 }

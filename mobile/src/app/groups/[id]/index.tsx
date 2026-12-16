@@ -70,6 +70,13 @@ export default function GroupDetailScreen() {
           >
             Balances
           </Button>
+          <Button
+            mode="outlined"
+            icon="handshake-outline"
+            onPress={() => router.push({ pathname: '/groups/[id]/settle', params: { id } })}
+          >
+            Settle up
+          </Button>
         </View>
         {isAdmin && (
           <View style={styles.actions}>

@@ -1,5 +1,6 @@
 package app.tripledger.platform.mongo;
 
+import com.mongodb.MongoException;
 import com.mongodb.MongoServerException;
 import java.util.Optional;
 
@@ -18,5 +19,15 @@ public final class MongoErrors {
             }
         }
         return Optional.empty();
+    }
+
+    /**
+     * An error that makes the enclosing {@link MongoTransactional} transaction start again from the beginning: for a
+     * race lost to a concurrent transaction (e.g. a unique index), where a fresh attempt will read the winner's data.
+     */
+    public static RuntimeException retryTransaction(String reason, Throwable cause) {
+        MongoException e = new MongoException("Concurrent update, retrying: " + reason, cause);
+        e.addLabel(MongoException.TRANSIENT_TRANSACTION_ERROR_LABEL);
+        return e;
     }
 }

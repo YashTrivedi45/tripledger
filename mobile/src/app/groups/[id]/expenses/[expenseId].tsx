@@ -9,6 +9,7 @@ import { LoadingView } from '@/components/LoadingView';
 import { Screen } from '@/components/Screen';
 import { CATEGORY_LABELS, payerLabel, STATUS_LABELS } from '@/features/finance/form';
 import { useExpense, useExpenseAction } from '@/features/finance/queries';
+import { ReceiptsSection } from '@/features/receipts/ReceiptsSection';
 import { formatDate } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 
@@ -97,6 +98,8 @@ function Detail({ groupId, expense: e }: { groupId: string; expense: Expense }) 
             right={() => <Text variant="bodyLarge">{formatMoney(s.amount, e.currency)}</Text>}
           />
         ))}
+        <Divider />
+        <ReceiptsSection groupId={groupId} expenseId={e.id} />
         <Divider />
         <Text variant="bodySmall">
           Added by {e.proposedBy?.displayName ?? 'someone'}

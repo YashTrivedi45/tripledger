@@ -21,4 +21,6 @@ public record FundTransaction(
     public static final String CONTRIBUTION = "CONTRIBUTION";
     public static final String EXPENSE = "EXPENSE";
     public static final String REVERSAL = "REVERSAL";
+    /** Settlement: the fund holder paid a member out of the fund (or kept their own share). */
+    public static final String PAYOUT = "PAYOUT";
 }
