@@ -1,6 +1,6 @@
 # Build:  (cd backend && ./mvnw -pl app -am package -DskipTests)
 #         docker build -f app/src/main/docker/Dockerfile.jvm -t tripledger-api app
-FROM registry.access.redhat.com/ubi9/openjdk-21-runtime:1.23
+FROM registry.access.redhat.com/ubi9/openjdk-21-runtime:1.24
 
 ENV LANGUAGE='en_US:en'
 
