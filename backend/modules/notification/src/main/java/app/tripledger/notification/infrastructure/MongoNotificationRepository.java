@@ -6,6 +6,7 @@ import app.tripledger.notification.domain.NotificationType;
 import app.tripledger.notification.domain.PushStatus;
 import app.tripledger.platform.mongo.Collections;
 import app.tripledger.platform.mongo.MongoErrors;
+import app.tripledger.platform.mongo.MongoTx;
 import com.mongodb.MongoException;
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.model.Filters;
@@ -124,5 +125,10 @@ class MongoNotificationRepository implements NotificationRepository {
                 PushStatus.valueOf(d.pushStatus),
                 d.pushError,
                 d.createdAt);
+    }
+
+    @Override
+    public void deleteAllForUser(ObjectId userId) {
+        MongoTx.deleteMany(notifications, Filters.eq("userId", userId));
     }
 }

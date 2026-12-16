@@ -10,15 +10,22 @@ const EnvSchema = z.object({
 
 export type Env = z.infer<typeof EnvSchema>;
 
-export function parseEnv(raw: Record<string, string | undefined>): Env {
+/** Release builds talk to the API over HTTPS only: tokens and money data never travel in clear text. */
+export function parseEnv(raw: Record<string, string | undefined>, opts: { release?: boolean } = {}): Env {
   const result = EnvSchema.safeParse({ apiUrl: raw.EXPO_PUBLIC_API_URL });
   if (!result.success) {
     throw new Error(
       'Invalid app configuration: set EXPO_PUBLIC_API_URL (e.g. http://192.168.1.10:8080) in mobile/.env',
     );
   }
+  if (opts.release && !result.data.apiUrl.startsWith('https://')) {
+    throw new Error('Invalid app configuration: release builds need an https:// EXPO_PUBLIC_API_URL');
+  }
   return { apiUrl: result.data.apiUrl.replace(/\/+$/, '') };
 }
 
 // Static property access is required so Expo can inline the value at build time.
-export const env: Env = parseEnv({ EXPO_PUBLIC_API_URL: process.env.EXPO_PUBLIC_API_URL });
+export const env: Env = parseEnv(
+  { EXPO_PUBLIC_API_URL: process.env.EXPO_PUBLIC_API_URL },
+  { release: typeof __DEV__ !== 'undefined' && !__DEV__ },
+);

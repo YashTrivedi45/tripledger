@@ -109,6 +109,33 @@ describe('session manager', () => {
     expect(storage.value).toBe('rt-0');
   });
 
+  it('opens offline with the profile saved at the last sign-in, then gets a token once online', async () => {
+    const storage = Object.assign(memoryStorage('rt-0'), {
+      user: JSON.stringify(user) as string | null,
+      getUser: async () => storage.user,
+      setUser: async (json: string) => {
+        storage.user = json;
+      },
+    });
+    const fetchImpl = jest
+      .fn()
+      .mockRejectedValueOnce(new TypeError('Network request failed'))
+      .mockResolvedValueOnce(json(200, session(1)))
+      .mockResolvedValueOnce(json(200, { ok: true }));
+    const { manager, client } = setup(fetchImpl, storage);
+    await manager.restore();
+    expect(useSession.getState()).toMatchObject({
+      status: 'signedIn',
+      user: { id: 'u1' },
+      accessToken: null,
+    });
+
+    await client.request('/groups', { schema: z.object({ ok: z.boolean() }) });
+    expect(fetchImpl.mock.calls[1][0]).toBe('http://api.test/api/v1/auth/refresh');
+    expect(fetchImpl.mock.calls[2][1].headers.Authorization).toBe('Bearer at-1');
+    expect(useSession.getState().accessToken).toBe('at-1');
+  });
+
   it('signs out locally even when offline', async () => {
     const fetchImpl = jest
       .fn()

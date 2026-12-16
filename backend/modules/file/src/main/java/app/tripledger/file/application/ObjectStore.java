@@ -10,6 +10,9 @@ public interface ObjectStore {
     /** False when storage is not configured: receipts are then unavailable, everything else works. */
     boolean available();
 
+    /** Checks that the bucket can be reached with the configured credentials; throws if not. */
+    void ping();
+
     /** A URL the app PUTs the file to; the content type and length are part of the signature. */
     PresignedUrl presignPut(String key, String mime, long sizeBytes, Duration ttl);
 

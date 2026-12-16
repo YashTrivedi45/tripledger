@@ -146,6 +146,12 @@ public final class MongoTx {
         return s == null ? c.deleteOne(filter) : c.deleteOne(s, filter);
     }
 
+    /** For personal data only (account deletion). Financial and audit records are never deleted. */
+    public static DeleteResult deleteMany(MongoCollection<?> c, Bson filter) {
+        ClientSession s = current();
+        return s == null ? c.deleteMany(filter) : c.deleteMany(s, filter);
+    }
+
     public static long count(MongoCollection<?> c, Bson filter) {
         ClientSession s = current();
         return s == null ? c.countDocuments(filter) : c.countDocuments(s, filter);

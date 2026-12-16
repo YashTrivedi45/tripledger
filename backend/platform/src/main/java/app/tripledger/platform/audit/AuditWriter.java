@@ -43,6 +43,7 @@ public class AuditWriter {
         doc.entityType = e.entityType();
         doc.entityId = e.entityId();
         doc.details = e.details() == null ? Map.of() : e.details();
+        doc.requestId = app.tripledger.platform.ops.RequestIdFilter.current();
         doc.createdAt = Instant.now(clock);
         doc.id = new ObjectId();
         MongoTx.insert(logs, doc);

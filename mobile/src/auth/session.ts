@@ -31,7 +31,19 @@ export function createSessionManager(client: ApiClient, storage: TokenStorage) {
 
   async function adopt(session: Session) {
     await storage.setRefreshToken(session.refreshToken);
+    await storage.setUser?.(JSON.stringify(session.user));
     useSession.setState({ status: 'signedIn', user: session.user, accessToken: session.accessToken });
+  }
+
+  /** The profile saved at the last sign-in, so the app can open offline. */
+  async function cachedUser(): Promise<User | null> {
+    try {
+      const raw = await storage.getUser?.();
+      const parsed = raw ? UserSchema.safeParse(JSON.parse(raw)) : null;
+      return parsed?.success ? parsed.data : null;
+    } catch {
+      return null;
+    }
   }
 
   async function endLocally() {
@@ -64,7 +76,12 @@ export function createSessionManager(client: ApiClient, storage: TokenStorage) {
   }
 
   return {
-    getAccessToken: async () => useSession.getState().accessToken,
+    /** Opened offline, the app is signed in without an access token: the first request online fetches one. */
+    async getAccessToken() {
+      const { status, accessToken } = useSession.getState();
+      if (accessToken || status !== 'signedIn') return accessToken;
+      return this.refreshAccessToken();
+    },
 
     refreshAccessToken(): Promise<string | null> {
       inflight ??= doRefresh().finally(() => {
@@ -82,8 +99,11 @@ export function createSessionManager(client: ApiClient, storage: TokenStorage) {
       }
       const token = await this.refreshAccessToken();
       if (!token && useSession.getState().status === 'loading') {
-        // Server unreachable: show sign-in. The stored token is kept, so the next launch tries again.
-        useSession.setState({ status: 'signedOut' });
+        // Server unreachable (a rejected token would have signed us out). With the profile from the last sign-in
+        // the app opens on its saved data and refreshes once online; without it, show sign-in. Either way the
+        // stored refresh token is kept, so the next attempt can succeed.
+        const user = await cachedUser();
+        useSession.setState(user ? { status: 'signedIn', user, accessToken: null } : { status: 'signedOut' });
       }
     },
 
@@ -111,13 +131,17 @@ export function createSessionManager(client: ApiClient, storage: TokenStorage) {
 
     setUser(user: User) {
       useSession.setState({ user });
+      void storage.setUser?.(JSON.stringify(user));
     },
 
     async refreshProfile() {
       const user = await client.request('/me', { schema: UserSchema });
-      useSession.setState({ user });
+      this.setUser(user);
       return user;
     },
+
+    /** The account was deleted on the server: its tokens are already revoked, so just forget them here. */
+    forgetDeletedAccount: () => endLocally(),
 
     /** Signs out this device; with everywhere=true, every device. Local sign-out happens even if offline. */
     /** Runs before signing out, while still signed in (e.g. to stop push to this phone). Returns an unsubscribe. */

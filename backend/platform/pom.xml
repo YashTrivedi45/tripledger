@@ -36,6 +36,11 @@
             <groupId>io.quarkus</groupId>
             <artifactId>quarkus-scheduler</artifactId>
         </dependency>
+        <!-- Business metrics (Micrometer API); the Prometheus registry is added by the app. -->
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-micrometer</artifactId>
+        </dependency>
         <!-- @Operation/@Tag annotations for module REST resources (OpenAPI generated in the app module) -->
         <dependency>
             <groupId>org.eclipse.microprofile.openapi</groupId>

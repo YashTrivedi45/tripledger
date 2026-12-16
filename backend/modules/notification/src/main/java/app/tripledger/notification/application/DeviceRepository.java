@@ -17,4 +17,7 @@ public interface DeviceRepository {
 
     /** Forgets a token Expo says is no longer valid (app uninstalled). */
     void removeToken(String token);
+
+    /** Forgets every phone of the user (account deletion). */
+    void deleteAllForUser(ObjectId userId);
 }

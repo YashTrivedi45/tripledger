@@ -136,6 +136,16 @@ class MongoLedgerRepository implements LedgerRepository {
     }
 
     @Override
+    public List<ObjectId> groupIdsWithLedger() {
+        // A balance projection exists for every group with at least one posting.
+        List<ObjectId> ids = new java.util.ArrayList<>();
+        MongoTx.find(balances, Filters.empty())
+                .projection(com.mongodb.client.model.Projections.include("_id"))
+                .forEach(d -> ids.add(d.id));
+        return ids;
+    }
+
+    @Override
     public Optional<Projection> projection(ObjectId groupId) {
         return Optional.ofNullable(MongoTx.findOne(balances, Filters.eq("_id", groupId)))
                 .map(MongoLedgerRepository::toProjection);

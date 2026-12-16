@@ -2,6 +2,7 @@ package app.tripledger.group.application;
 
 import app.tripledger.platform.error.ApiException;
 import app.tripledger.platform.id.Ids;
+import app.tripledger.platform.mongo.GroupScoped;
 import jakarta.enterprise.context.ApplicationScoped;
 import org.bson.types.ObjectId;
 
@@ -21,7 +22,7 @@ public class GroupAccessService {
     }
 
     /** The caller's membership in a group they can see. */
-    public record MemberContext(Group group, Member member) {
+    public record MemberContext(Group group, Member member) implements GroupScoped {
 
         public ObjectId groupId() {
             return group.id();

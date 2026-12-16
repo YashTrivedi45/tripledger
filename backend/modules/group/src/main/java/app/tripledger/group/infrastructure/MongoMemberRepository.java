@@ -47,6 +47,13 @@ class MongoMemberRepository implements MemberRepository {
     }
 
     @Override
+    public List<Member> findAllByUser(ObjectId userId) {
+        return MongoTx.list(members, Filters.eq("userId", userId), null).stream()
+                .map(MongoMemberRepository::toMember)
+                .toList();
+    }
+
+    @Override
     public List<Member> findActiveByUser(ObjectId userId) {
         return MongoTx.list(
                         members,

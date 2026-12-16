@@ -1,6 +1,7 @@
 package app.tripledger.notification.application;
 
 import app.tripledger.notification.domain.PushStatus;
+import io.micrometer.core.instrument.MeterRegistry;
 import io.quarkus.scheduler.Scheduled;
 import jakarta.enterprise.context.ApplicationScoped;
 import java.time.Clock;
@@ -30,7 +31,15 @@ class PushDispatcher {
     private final PushSender push;
     private final Clock clock;
 
-    PushDispatcher(NotificationRepository notifications, DeviceRepository devices, PushSender push, Clock clock) {
+    private final MeterRegistry registry;
+
+    PushDispatcher(
+            NotificationRepository notifications,
+            DeviceRepository devices,
+            PushSender push,
+            Clock clock,
+            MeterRegistry registry) {
+        this.registry = registry;
         this.notifications = notifications;
         this.devices = devices;
         this.push = push;
@@ -70,6 +79,7 @@ class PushDispatcher {
             results = push.send(messages);
         } catch (RuntimeException e) {
             LOG.warnf("Push service unreachable: %s", e.getMessage());
+            count("unreachable", messages.size());
             // Leave them claimed: the lease lapses and the next run tries again.
             return;
         }
@@ -86,8 +96,14 @@ class PushDispatcher {
             if (r.unregistered()) {
                 devices.removeToken(messages.get(i).token());
             }
+            count(r.ok() ? "sent" : r.unregistered() ? "unregistered" : "failed", 1);
         }
         anyOk.forEach((id, ok) ->
                 notifications.setPush(id, ok ? PushStatus.SENT : PushStatus.FAILED, ok ? null : errors.get(id)));
+    }
+
+    /** {@code tripledger.push.messages{result=sent|failed|unregistered|unreachable}}, one per phone. */
+    private void count(String result, int n) {
+        registry.counter("tripledger.push.messages", "result", result).increment(n);
     }
 }

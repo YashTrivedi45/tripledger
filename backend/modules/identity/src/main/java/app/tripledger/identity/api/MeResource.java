@@ -1,5 +1,6 @@
 package app.tripledger.identity.api;
 
+import app.tripledger.identity.application.AccountService;
 import app.tripledger.identity.application.AuthService;
 import app.tripledger.identity.application.ProfileService;
 import app.tripledger.platform.security.CurrentUser;
@@ -28,8 +29,10 @@ public class MeResource {
     private final ProfileService profiles;
     private final AuthService auth;
     private final CurrentUser currentUser;
+    private final AccountService accounts;
 
-    MeResource(ProfileService profiles, AuthService auth, CurrentUser currentUser) {
+    MeResource(ProfileService profiles, AuthService auth, AccountService accounts, CurrentUser currentUser) {
+        this.accounts = accounts;
         this.profiles = profiles;
         this.auth = auth;
         this.currentUser = currentUser;
@@ -63,6 +66,30 @@ public class MeResource {
     @Operation(summary = "Change password; signs out all other sessions")
     public Response changePassword(@Valid @NotNull ChangePasswordRequest req) {
         auth.changePassword(currentUser.userId(), currentUser.sessionId(), req.currentPassword(), req.newPassword());
+        return Response.noContent().build();
+    }
+
+    public record DeleteAccountRequest(
+            @NotNull @Size(max = 128) String password) {}
+
+    public record DeletionCheck(boolean canDelete, java.util.List<String> blockers) {}
+
+    @GET
+    @Path("/deletion-check")
+    @Operation(summary = "Whether the account can be deleted now, and if not, what to do first")
+    public DeletionCheck deletionCheck() {
+        var blockers = accounts.blockers(currentUser.userId());
+        return new DeletionCheck(blockers.isEmpty(), blockers);
+    }
+
+    @POST
+    @Path("/delete")
+    @Operation(
+            summary = "Delete my account",
+            description = "Erases personal data and signs out everywhere. Trip records stay with the groups, under "
+                    + "the member's name, because other members' accounts depend on them.")
+    public Response delete(@Valid @NotNull DeleteAccountRequest req) {
+        accounts.delete(currentUser.userId(), req.password());
         return Response.noContent().build();
     }
 }

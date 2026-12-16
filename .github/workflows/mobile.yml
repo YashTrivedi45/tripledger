@@ -35,6 +35,9 @@ jobs:
       - name: Typecheck, lint, format, unit tests
         run: npm run check
 
+      - name: Dependency audit (app dependencies; fails on high or critical)
+        run: npm audit --omit=dev --audit-level=high
+
       - name: Expo doctor
         run: npx expo-doctor
 

@@ -11,6 +11,7 @@ import { Screen } from '@/components/Screen';
 import { CATEGORY_LABELS, payerLabel, STATUS_LABELS } from '@/features/finance/form';
 import { useExpenses } from '@/features/finance/queries';
 import { useGroup } from '@/features/groups/queries';
+import { PendingSyncList } from '@/features/offline/PendingSyncList';
 import { formatDate } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 
@@ -37,6 +38,7 @@ export default function ExpenseListScreen() {
           </Chip>
         ))}
       </View>
+      <PendingSyncList groupId={id} kind="expense" />
       {!expenses.data || !group.data ? (
         <LoadingView error={expenses.error ?? group.error} onRetry={() => void expenses.refetch()} />
       ) : expenses.data.length === 0 ? (

@@ -37,6 +37,10 @@ jobs:
       - name: Build and test
         run: ./mvnw -B -ntp verify
 
+      # The production image must keep building (published by release-image.yml on version tags).
+      - name: Build production image
+        run: docker build -f app/src/main/docker/Dockerfile.prod -t tripledger-api:ci app
+
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v5

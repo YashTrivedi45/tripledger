@@ -7,6 +7,7 @@ import { useSession } from '@/auth/session';
 import { LoadingView } from '@/components/LoadingView';
 import { RealtimeBridge } from '@/features/chat/RealtimeBridge';
 import { PushBridge } from '@/features/notifications/PushBridge';
+import { OutboxBridge } from '@/features/offline/OutboxBridge';
 import { AppProviders } from '@/providers/AppProviders';
 
 export default function RootLayout() {
@@ -33,6 +34,7 @@ function RootStack() {
     <>
       {signedIn && userId && <RealtimeBridge userId={userId} />}
       {signedIn && userId && <PushBridge key={userId} />}
+      {signedIn && userId && <OutboxBridge key={userId} userId={userId} />}
       <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal' }}>
         <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="(auth)" options={{ headerShown: false }} />

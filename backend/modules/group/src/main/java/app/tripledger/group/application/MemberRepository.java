@@ -17,6 +17,9 @@ public interface MemberRepository {
     /** Active memberships of a user across all groups. */
     List<Member> findActiveByUser(ObjectId userId);
 
+    /** Every membership of the user, removed ones included (for account deletion). */
+    List<Member> findAllByUser(ObjectId userId);
+
     List<Member> listByGroup(ObjectId groupId, boolean includeRemoved);
 
     /**

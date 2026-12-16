@@ -11,6 +11,7 @@ import app.tripledger.platform.error.ApiException;
 import app.tripledger.platform.error.ErrorCode;
 import app.tripledger.platform.id.Ids;
 import app.tripledger.platform.ratelimit.RateLimiter;
+import io.micrometer.core.instrument.MeterRegistry;
 import io.quarkus.scheduler.Scheduled;
 import jakarta.enterprise.context.ApplicationScoped;
 import java.security.MessageDigest;
@@ -50,6 +51,8 @@ public class ExportService {
     private final ExportConfig config;
     private final Clock clock;
 
+    private final MeterRegistry registry;
+
     ExportService(
             ExportJobRepository jobs,
             ExportAssembler assembler,
@@ -60,7 +63,9 @@ public class ExportService {
             AuditWriter audit,
             RateLimiter rateLimiter,
             ExportConfig config,
-            Clock clock) {
+            Clock clock,
+            MeterRegistry registry) {
+        this.registry = registry;
         this.jobs = jobs;
         this.assembler = assembler;
         this.renderer = renderer;
@@ -234,6 +239,8 @@ public class ExportService {
                         "id",
                         job.id().toHexString()),
                 "export:" + job.id().toHexString());
+        registry.counter("tripledger.exports", "result", "ready", "reason", "none")
+                .increment();
         return true;
     }
 
@@ -260,6 +267,8 @@ public class ExportService {
 
     private void fail(ExportJob job, String why, MemberContext ctx, List<String> mismatches) {
         jobs.failed(job.id(), why, Instant.now(clock));
+        registry.counter("tripledger.exports", "result", "failed", "reason", why)
+                .increment();
         Map<String, Object> details = new LinkedHashMap<>();
         details.put("reason", why);
         if (!mismatches.isEmpty()) {

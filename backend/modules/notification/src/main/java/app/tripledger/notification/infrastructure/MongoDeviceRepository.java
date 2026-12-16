@@ -1,6 +1,7 @@
 package app.tripledger.notification.infrastructure;
 
 import app.tripledger.notification.application.DeviceRepository;
+import app.tripledger.platform.mongo.MongoTx;
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.model.Filters;
 import com.mongodb.client.model.UpdateOptions;
@@ -55,5 +56,10 @@ class MongoDeviceRepository implements DeviceRepository {
     @Override
     public void removeToken(String token) {
         devices.deleteMany(Filters.eq("expoPushToken", token));
+    }
+
+    @Override
+    public void deleteAllForUser(ObjectId userId) {
+        MongoTx.deleteMany(devices, Filters.eq("userId", userId));
     }
 }

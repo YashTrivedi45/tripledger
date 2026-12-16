@@ -10,9 +10,9 @@ import java.lang.annotation.Target;
 /**
  * Runs the method in a MongoDB multi-document transaction (or joins the one already running on this thread).
  *
- * <p>Uses the driver's {@code ClientSession.withTransaction}: the method is re-run automatically on transient
- * conflicts (e.g. two people joining the same group at once), and a failed commit is reported to the caller as an
- * exception. The method must therefore have no side effects outside MongoDB; register those with
+ * <p>Follows the driver's {@code ClientSession.withTransaction} rules, with jittered backoff between attempts: the
+ * method is re-run automatically on transient conflicts (e.g. two people joining the same group at once), and a
+ * failed commit is reported to the caller as an exception. The method must therefore have no side effects outside MongoDB; register those with
  * {@link MongoTx#afterCommit(Runnable)}.
  *
  * <p>We do not use JTA {@code @Transactional} for MongoDB: Quarkus Panache commits the Mongo transaction in a JTA

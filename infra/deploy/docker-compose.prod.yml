@@ -1,0 +1,58 @@
+# Single-host production deployment: TLS reverse proxy + TripLedger API. MongoDB runs on Atlas and receipts/exports
+# on an S3-compatible bucket, so this host keeps no data and can be rebuilt at any time.
+#
+#   cp api.env.example api.env   # fill in; keep it out of git (chmod 600)
+#   TRIPLEDGER_VERSION=1.0.0 API_DOMAIN=api.example.com docker compose -f infra/deploy/docker-compose.prod.yml up -d
+#
+# See docs/deploy/DEPLOYMENT.md for the full procedure, and run several API hosts behind a load balancer when one is
+# not enough (the API is stateless; set TRUSTED_PROXIES to the load balancer's addresses).
+name: tripledger-prod
+
+services:
+  api:
+    image: ghcr.io/yashtrivedi45/tripledger/api:${TRIPLEDGER_VERSION:?set TRIPLEDGER_VERSION, e.g. 1.0.0}
+    restart: unless-stopped
+    env_file: api.env
+    environment:
+      JWT_PRIVATE_KEY_LOCATION: /run/secrets/jwt-private.pem
+      JWT_PUBLIC_KEY_LOCATION: /run/secrets/jwt-public.pem
+      # Only the proxy below talks to the API.
+      TRUSTED_PROXIES: 172.16.0.0/12
+    secrets:
+      - jwt-private.pem
+      - jwt-public.pem
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    expose: ["8080"]
+    # Management port (health, metrics): reachable from this host only, for the monitoring agent.
+    ports: ["127.0.0.1:9000:9000"]
+    deploy:
+      resources:
+        limits: { memory: 1g }
+    logging:
+      driver: json-file
+      options: { max-size: "50m", max-file: "5" }
+
+  proxy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [api]
+    ports: ["80:80", "443:443"]
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?set API_DOMAIN, e.g. api.example.com}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+secrets:
+  jwt-private.pem:
+    file: ./secrets/jwt-private.pem
+  jwt-public.pem:
+    file: ./secrets/jwt-public.pem
+
+volumes:
+  caddy-data:
+  caddy-config:

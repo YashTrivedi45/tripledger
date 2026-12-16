@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { onlineManager, useQuery } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
@@ -23,6 +23,8 @@ import { finance, useCorrectExpense, useCreateExpense, useExpense } from '@/feat
 import { useDebounced } from '@/features/finance/useDebounced';
 import { useGroup, useMembers } from '@/features/groups/queries';
 import { todayIso } from '@/lib/dates';
+import { isOfflineError, outbox } from '@/features/offline';
+import { useIsOnline } from '@/features/offline/network';
 import { newIdempotencyKey } from '@/lib/ids';
 import { formatMoney } from '@/lib/money';
 
@@ -81,6 +83,7 @@ function Form(props: {
   const create = useCreateExpense(groupId);
   const correctMutation = useCorrectExpense(groupId, original?.id ?? '');
   const mutation = original ? correctMutation : create;
+  const online = useIsOnline();
 
   const errors = validate(form);
   const input = useMemo(() => toInput(form), [form]);
@@ -114,7 +117,24 @@ function Form(props: {
         { onSuccess },
       );
     } else {
-      create.mutate({ input, idempotencyKey: idempotencyKey.current }, { onSuccess });
+      // Offline (or the connection drops mid-request): keep it on this phone and send it later with the same
+      // key and clientRef, so it is recorded once however many times it is sent.
+      const queue = () =>
+        void outbox
+          .enqueue({
+            id: input.clientRef,
+            kind: 'expense',
+            groupId,
+            idempotencyKey: idempotencyKey.current,
+            input,
+            summary: `${input.description} · ${formatMoney(input.amount, currency)}`,
+          })
+          .then(() => router.back());
+      if (!onlineManager.isOnline()) return queue();
+      create.mutate(
+        { input, idempotencyKey: idempotencyKey.current },
+        { onSuccess, onError: (e) => isOfflineError(e) && queue() },
+      );
     }
   }
 
@@ -264,7 +284,9 @@ function Form(props: {
         <HelperText type="info">
           {original
             ? 'The original stays on record. If it was confirmed, it is cancelled and the corrected one posted.'
-            : 'If someone else paid, they confirm it before it counts in balances.'}
+            : online
+              ? 'If someone else paid, they confirm it before it counts in balances.'
+              : "You're offline: the expense is saved on this phone and sent when you reconnect."}
         </HelperText>
       </ScrollView>
     </Screen>

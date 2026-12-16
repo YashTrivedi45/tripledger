@@ -75,6 +75,14 @@ class S3ObjectStore implements ObjectStore {
     }
 
     @Override
+    public void ping() {
+        if (client == null) {
+            throw new IllegalStateException("Object storage is not configured");
+        }
+        client.headBucket(b -> b.bucket(bucket));
+    }
+
+    @Override
     public PresignedUrl presignPut(String key, String mime, long sizeBytes, Duration ttl) {
         PresignedPutObjectRequest p = presigner.presignPutObject(r -> r.signatureDuration(ttl)
                 .putObjectRequest(

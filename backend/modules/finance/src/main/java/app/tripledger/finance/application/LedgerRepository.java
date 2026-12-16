@@ -34,6 +34,9 @@ public interface LedgerRepository {
 
     Optional<Projection> projection(ObjectId groupId);
 
+    /** Every group that has posted to the ledger (for the nightly integrity check). */
+    List<ObjectId> groupIdsWithLedger();
+
     Map<ObjectId, Projection> projections(List<ObjectId> groupIds);
 
     FundTransaction insertFundTransaction(FundTransaction tx);

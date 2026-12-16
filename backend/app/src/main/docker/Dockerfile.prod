@@ -1,0 +1,32 @@
+# Production image for the TripLedger API.
+#
+# Build the application first, then the image (from backend/):
+#   ./mvnw -B package -DskipTests
+#   docker build -f app/src/main/docker/Dockerfile.prod -t tripledger-api app
+#
+# - Distroless base (Microsoft Build of OpenJDK 21): no shell or package manager in the image.
+# - Runs as an unprivileged user with a read-only root filesystem possible (only /tmp is written).
+# - No configuration or secrets are baked in: everything comes from environment variables and mounted files
+#   at run time (see docs/deploy/DEPLOYMENT.md).
+# - Port 8080 serves the API; port 9000 (management) serves /q/health and /q/metrics and must not be exposed
+#   to the internet.
+ARG BASE_IMAGE=mcr.microsoft.com/openjdk/jdk:21-distroless
+FROM ${BASE_IMAGE}
+
+WORKDIR /deployments
+COPY --chown=65532:65532 target/quarkus-app/lib/ /deployments/lib/
+COPY --chown=65532:65532 target/quarkus-app/*.jar /deployments/
+COPY --chown=65532:65532 target/quarkus-app/app/ /deployments/app/
+COPY --chown=65532:65532 target/quarkus-app/quarkus/ /deployments/quarkus/
+
+USER 65532:65532
+EXPOSE 8080 9000
+
+ENV LANG=C.UTF-8 \
+    TZ=UTC \
+    JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError -Djava.security.egd=file:/dev/urandom"
+
+ENTRYPOINT ["/usr/jdk/bin/java", \
+    "-Dquarkus.http.host=0.0.0.0", \
+    "-Djava.util.logging.manager=org.jboss.logmanager.LogManager", \
+    "-jar", "/deployments/quarkus-run.jar"]

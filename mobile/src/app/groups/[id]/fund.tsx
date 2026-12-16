@@ -1,3 +1,4 @@
+import { onlineManager } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
@@ -17,6 +18,8 @@ import {
   useInvalidateFinance,
 } from '@/features/finance/queries';
 import { useGroup, useMembers } from '@/features/groups/queries';
+import { isOfflineError, outbox } from '@/features/offline';
+import { PendingSyncList } from '@/features/offline/PendingSyncList';
 import { formatMessageTime } from '@/lib/dates';
 import { newIdempotencyKey } from '@/lib/ids';
 import { formatMoney, parseAmountInput } from '@/lib/money';
@@ -78,6 +81,7 @@ export default function FundScreen() {
         </Card>
 
         {writable && <ContributionForm group={g} members={members.data} canManage={canManage} />}
+        <PendingSyncList groupId={id} kind="contribution" />
 
         <List.Subheader>Contributions</List.Subheader>
         {contributions.data.length === 0 && <Text variant="bodyMedium">No contributions yet.</Text>}
@@ -134,27 +138,40 @@ function ContributionForm({
 
   function submit() {
     if (!parsed) return;
+    const idempotencyKey = keys.current.idem;
+    const input: ContributionInput = {
+      clientRef: keys.current.clientRef,
+      memberId: memberId || undefined,
+      amount: parsed,
+      method,
+      reference: reference.trim() || undefined,
+    };
+    const reset = () => {
+      // A new form, new keys.
+      keys.current = {
+        clientRef: `c-${newIdempotencyKey().replace(/-/g, '')}`,
+        idem: newIdempotencyKey(),
+      };
+      setReference('');
+    };
+    // Offline: keep it on this phone and send it later with the same key, so it is recorded once.
+    const queue = () => {
+      const who = members.find((m) => m.id === input.memberId)?.displayName;
+      void outbox
+        .enqueue({
+          id: input.clientRef,
+          kind: 'contribution',
+          groupId: group.id,
+          idempotencyKey,
+          input,
+          summary: `${who ? `${who} · ` : ''}${formatMoney(input.amount, group.currency)} (${input.method})`,
+        })
+        .then(reset);
+    };
+    if (!onlineManager.isOnline()) return queue();
     create.mutate(
-      {
-        idempotencyKey: keys.current.idem,
-        input: {
-          clientRef: keys.current.clientRef,
-          memberId: memberId || undefined,
-          amount: parsed,
-          method,
-          reference: reference.trim() || undefined,
-        },
-      },
-      {
-        onSuccess: () => {
-          // A new form, new keys.
-          keys.current = {
-            clientRef: `c-${newIdempotencyKey().replace(/-/g, '')}`,
-            idem: newIdempotencyKey(),
-          };
-          setReference('');
-        },
-      },
+      { idempotencyKey, input },
+      { onSuccess: reset, onError: (e) => isOfflineError(e) && queue() },
     );
   }
 

@@ -8,6 +8,8 @@ import app.tripledger.finance.domain.JournalType;
 import app.tripledger.group.application.GroupAccessService.MemberContext;
 import app.tripledger.group.application.GroupLedgerSequence;
 import app.tripledger.platform.mongo.MongoTransactional;
+import app.tripledger.platform.mongo.MongoTx;
+import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.enterprise.context.ApplicationScoped;
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -29,8 +31,10 @@ public class LedgerPoster {
     private final LedgerRepository ledger;
     private final GroupLedgerSequence sequence;
     private final Clock clock;
+    private final MeterRegistry registry;
 
-    LedgerPoster(LedgerRepository ledger, GroupLedgerSequence sequence, Clock clock) {
+    LedgerPoster(LedgerRepository ledger, GroupLedgerSequence sequence, Clock clock, MeterRegistry registry) {
+        this.registry = registry;
         this.ledger = ledger;
         this.sequence = sequence;
         this.clock = clock;
@@ -101,6 +105,10 @@ public class LedgerPoster {
                     description,
                     now));
         }
+        // Counted once the transaction has committed, so retried or rolled-back postings are not counted.
+        String type = String.valueOf(journal.type());
+        MongoTx.afterCommit(() ->
+                registry.counter("tripledger.ledger.postings", "type", type).increment());
         return posted;
     }
 

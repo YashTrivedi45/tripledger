@@ -26,3 +26,10 @@ mobile/coverage/
 
 # jqwik property-test failure cache
 .jqwik-database
+
+# Deployment secrets and backups (never commit)
+infra/deploy/api.env
+infra/deploy/secrets/
+backups/
+*.pem
+*.archive.gz

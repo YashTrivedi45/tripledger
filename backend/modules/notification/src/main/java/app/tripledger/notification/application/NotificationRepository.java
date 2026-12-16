@@ -23,4 +23,7 @@ public interface NotificationRepository {
     List<Notification> claimForPush(Instant now, Instant leaseUntil, int limit);
 
     void setPush(ObjectId id, PushStatus status, String error);
+
+    /** Deletes the user's personal feed (account deletion). The group records the items pointed to stay. */
+    void deleteAllForUser(ObjectId userId);
 }

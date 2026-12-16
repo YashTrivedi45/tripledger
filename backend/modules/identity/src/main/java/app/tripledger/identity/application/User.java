@@ -17,7 +17,9 @@ public record User(
 
     public enum Status {
         ACTIVE,
-        DISABLED
+        DISABLED,
+        /** The person deleted their account: an anonymous tombstone, see {@code AccountService}. */
+        DELETED
     }
 
     public boolean isActive() {

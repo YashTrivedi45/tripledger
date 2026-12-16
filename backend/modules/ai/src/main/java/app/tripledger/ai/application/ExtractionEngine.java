@@ -11,6 +11,7 @@ import app.tripledger.group.application.GroupAccessService;
 import app.tripledger.group.application.GroupAccessService.MemberContext;
 import app.tripledger.platform.error.ApiException;
 import app.tripledger.platform.ratelimit.RateLimiter;
+import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.enterprise.context.ApplicationScoped;
 import java.time.Clock;
 import java.time.Duration;
@@ -49,6 +50,7 @@ class ExtractionEngine {
     private final Clock clock;
     private final int memberHourlyLimit;
     private final int groupDailyLimit;
+    private final MeterRegistry registry;
 
     ExtractionEngine(
             ExtractionRepository repo,
@@ -61,7 +63,9 @@ class ExtractionEngine {
             RateLimiter limiter,
             Clock clock,
             @ConfigProperty(name = "tripledger.ai.member-hourly-limit", defaultValue = "30") int memberHourlyLimit,
-            @ConfigProperty(name = "tripledger.ai.group-daily-limit", defaultValue = "300") int groupDailyLimit) {
+            @ConfigProperty(name = "tripledger.ai.group-daily-limit", defaultValue = "300") int groupDailyLimit,
+            MeterRegistry registry) {
+        this.registry = registry;
         this.repo = repo;
         this.writer = writer;
         this.context = context;
@@ -78,6 +82,16 @@ class ExtractionEngine {
     // ---- reading a message ---------------------------------------------------------------------------------------
 
     void process(ObjectId id) {
+        processOnce(id);
+        // tripledger.ai.extractions{status}: how messages ended (PROPOSED, ASKING, IGNORED, SKIPPED, FAILED, ...).
+        repo.findById(id)
+                .map(Extraction::status)
+                .filter(st -> st != ExtractionStatus.PENDING)
+                .ifPresent(st -> registry.counter("tripledger.ai.extractions", "status", String.valueOf(st))
+                        .increment());
+    }
+
+    private void processOnce(ObjectId id) {
         Optional<Extraction> found = repo.findById(id).filter(x -> x.status() == ExtractionStatus.PENDING);
         if (found.isEmpty()) {
             return;
@@ -123,6 +137,8 @@ class ExtractionEngine {
             return;
         }
         usage.addTokens(x.groupId(), today(), result.inputTokens(), result.outputTokens());
+        registry.counter("tripledger.ai.tokens", "kind", "input").increment(result.inputTokens());
+        registry.counter("tripledger.ai.tokens", "kind", "output").increment(result.outputTokens());
 
         List<Intent> intents = result.intents().stream()
                 .filter(i -> i.type() != TxType.NOT_FINANCIAL)

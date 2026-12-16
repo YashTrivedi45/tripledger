@@ -26,7 +26,12 @@ public class ProfileService {
     public record UpdateCommand(String displayName, String phone, String upiVpa) {}
 
     public User get(ObjectId userId) {
-        return users.findById(userId).orElseThrow(() -> ApiException.notFound("User"));
+        User u = users.findById(userId).orElseThrow(() -> ApiException.notFound("User"));
+        if (u.status() == User.Status.DELETED) {
+            // An access token issued before the deletion is still within its 15 minutes: refuse it.
+            throw new ApiException(ErrorCode.UNAUTHORIZED, "Authentication required");
+        }
+        return u;
     }
 
     public User update(ObjectId userId, UpdateCommand cmd) {

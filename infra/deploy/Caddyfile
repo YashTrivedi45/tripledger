@@ -1,0 +1,23 @@
+# TLS termination (automatic Let's Encrypt certificates) in front of the TripLedger API.
+{$API_DOMAIN} {
+	encode zstd gzip
+
+	# Only the API and its WebSocket are public; /q/* (health, metrics, OpenAPI) is not.
+	@internal path /q/*
+	respond @internal 404
+
+	reverse_proxy api:8080 {
+		# Replace, never append to, whatever X-Forwarded-For the client sent.
+		header_up X-Forwarded-For {remote_host}
+		header_up X-Request-Id {http.request.header.X-Request-Id}
+	}
+
+	request_body {
+		max_size 2MB
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}

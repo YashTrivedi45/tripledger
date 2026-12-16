@@ -8,6 +8,7 @@ import com.mongodb.client.model.FindOneAndUpdateOptions;
 import com.mongodb.client.model.ReturnDocument;
 import com.mongodb.client.model.Sorts;
 import com.mongodb.client.model.Updates;
+import io.micrometer.core.instrument.MeterRegistry;
 import io.quarkus.runtime.ShutdownEvent;
 import io.quarkus.scheduler.Scheduled;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -41,6 +42,7 @@ public class OutboxDispatcher {
     private final Clock clock;
     private final Duration retryBase;
     private final int maxAttempts;
+    private final MeterRegistry registry;
     private final ExecutorService worker = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "outbox-dispatcher");
         t.setDaemon(true);
@@ -53,7 +55,9 @@ public class OutboxDispatcher {
             Instance<OutboxHandler> handlers,
             Clock clock,
             @ConfigProperty(name = "tripledger.outbox.retry-base", defaultValue = "PT2S") Duration retryBase,
-            @ConfigProperty(name = "tripledger.outbox.max-attempts", defaultValue = "10") int maxAttempts) {
+            @ConfigProperty(name = "tripledger.outbox.max-attempts", defaultValue = "10") int maxAttempts,
+            MeterRegistry registry) {
+        this.registry = registry;
         this.events = collections.of(OutboxEventDocument.class);
         this.handlers = handlers;
         this.clock = clock;
@@ -127,6 +131,7 @@ public class OutboxDispatcher {
                             Updates.set("status", OutboxEventDocument.DONE),
                             Updates.set("processedAt", Instant.now(clock)),
                             Updates.unset("leaseUntil")));
+            count(d.type, "done");
         } catch (RuntimeException e) {
             boolean giveUp = d.attempts >= maxAttempts;
             long backoffMillis = retryBase.toMillis() * (1L << Math.min(d.attempts - 1, 10));
@@ -143,6 +148,13 @@ public class OutboxDispatcher {
                             Updates.set("availableAt", Instant.now(clock).plusMillis(backoffMillis)),
                             Updates.set("lastError", String.valueOf(e.getMessage())),
                             Updates.unset("leaseUntil")));
+            count(d.type, giveUp ? "failed" : "retry");
         }
+    }
+
+    /** {@code tripledger.outbox.handled{type, result=done|retry|failed}}. Event types are a small fixed set. */
+    private void count(String type, String result) {
+        registry.counter("tripledger.outbox.handled", "type", String.valueOf(type), "result", result)
+                .increment();
     }
 }

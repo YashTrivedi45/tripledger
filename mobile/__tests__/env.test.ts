@@ -11,4 +11,13 @@ describe('parseEnv', () => {
     expect(() => parseEnv({})).toThrow(/EXPO_PUBLIC_API_URL/);
     expect(() => parseEnv({ EXPO_PUBLIC_API_URL: 'not a url' })).toThrow(/EXPO_PUBLIC_API_URL/);
   });
+
+  it('requires https in release builds', () => {
+    expect(() => parseEnv({ EXPO_PUBLIC_API_URL: 'http://api.example.com' }, { release: true })).toThrow(
+      /https/,
+    );
+    expect(parseEnv({ EXPO_PUBLIC_API_URL: 'https://api.example.com/' }, { release: true })).toEqual({
+      apiUrl: 'https://api.example.com',
+    });
+  });
 });
