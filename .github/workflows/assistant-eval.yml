@@ -36,7 +36,7 @@ jobs:
 
       - name: Upload the report
         if: always()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: assistant-eval-report
           path: backend/modules/ai/target/eval-report.json
