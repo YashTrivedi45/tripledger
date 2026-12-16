@@ -91,6 +91,8 @@ class FinanceIndexes {
                 Indexes.compoundIndex(Indexes.ascending("groupId"), Indexes.descending("planVersion")),
                 new IndexOptions().unique(true).name("ux_group_version"));
         MongoIndexes.ensure(
+                db, "settlements", Indexes.ascending("status", "groupId"), new IndexOptions().name("ix_status_group"));
+        MongoIndexes.ensure(
                 db,
                 "common_fund_transactions",
                 Indexes.ascending("groupId", "occurredAt", "_id"),

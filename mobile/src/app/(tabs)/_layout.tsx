@@ -3,10 +3,12 @@ import { Tabs } from 'expo-router';
 import { type ComponentProps } from 'react';
 import { useTheme } from 'react-native-paper';
 
+import { useUnreadCount } from '@/features/notifications/queries';
+
 type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
 
 const TABS: { name: string; title: string; icon: IconName }[] = [
-  { name: 'index', title: 'Home', icon: 'home-variant' },
+  { name: 'index', title: 'Activity', icon: 'bell' },
   { name: 'groups', title: 'Groups', icon: 'account-group' },
   { name: 'chats', title: 'Chat', icon: 'chat' },
   { name: 'expenses', title: 'Expenses', icon: 'receipt' },
@@ -15,6 +17,7 @@ const TABS: { name: string; title: string; icon: IconName }[] = [
 
 export default function TabsLayout() {
   const theme = useTheme();
+  const unread = useUnreadCount().data ?? 0;
   return (
     <Tabs
       screenOptions={{
@@ -31,6 +34,7 @@ export default function TabsLayout() {
           name={tab.name}
           options={{
             title: tab.title,
+            tabBarBadge: tab.name === 'index' && unread > 0 ? (unread > 99 ? '99+' : unread) : undefined,
             tabBarIcon: ({ color, size }) => (
               <MaterialCommunityIcons name={tab.icon} color={color as string} size={size} />
             ),

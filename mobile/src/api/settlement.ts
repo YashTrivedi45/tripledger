@@ -42,6 +42,20 @@ export const SettlementSchema = z.object({
 });
 export type Settlement = z.infer<typeof SettlementSchema>;
 
+export const PAYMENT_STATUSES = [
+  'INITIATED',
+  'CLAIMED',
+  'CONFIRMED',
+  'DISPUTED',
+  'CANCELLED',
+  'EXPIRED',
+] as const;
+export const PaymentStatusSchema = z.enum(PAYMENT_STATUSES);
+export type PaymentStatus = z.infer<typeof PaymentStatusSchema>;
+
+export const PAYMENT_METHODS = ['UPI', 'CASH', 'BANK_TRANSFER', 'OTHER'] as const;
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+
 export const PaymentSchema = z.object({
   id: z.string(),
   settlementId: z.string(),
@@ -53,27 +67,75 @@ export const PaymentSchema = z.object({
   carriedOutBy: MemberRefSchema,
   amount: money,
   currency: z.string(),
+  method: z.enum(PAYMENT_METHODS),
   note: z.string().nullable(),
-  status: z.enum(['CLAIMED', 'CONFIRMED', 'CANCELLED']),
+  status: PaymentStatusSchema,
+  /** Our reference inside the UPI link (tr=…). */
+  upiTxnRef: z.string().nullable(),
+  /** The bank's 12-digit reference the payer typed in, if any. Never verified by the app: the receiver confirms. */
+  utr: z.string().nullable(),
+  evidenceReceiptId: z.string().nullable(),
+  /** INITIATED UPI payments lapse at this time if nobody says they paid. */
+  expiresAt: z.string().nullable(),
   recordedBy: MemberRefSchema,
   confirmedBy: MemberRefSchema.nullable(),
   confirmedAt: z.string().nullable(),
-  cancelledBy: MemberRefSchema.nullable(),
-  cancelledAt: z.string().nullable(),
-  cancelReason: z.string().nullable(),
+  disputeReason: z.string().nullable(),
+  closedBy: MemberRefSchema.nullable(),
+  closedAt: z.string().nullable(),
+  closeReason: z.string().nullable(),
   journalId: z.string().nullable(),
+  history: z.array(
+    z.object({
+      status: PaymentStatusSchema,
+      at: z.string(),
+      by: MemberRefSchema.nullable(),
+      note: z.string().nullable(),
+    }),
+  ),
   createdAt: z.string(),
+  canClaim: z.boolean(),
   canConfirm: z.boolean(),
+  canDispute: z.boolean(),
   canCancel: z.boolean(),
+  canPayWithUpi: z.boolean(),
 });
 export type Payment = z.infer<typeof PaymentSchema>;
+
+export const UpiLinkSchema = z.object({
+  /** upi://pay?… : opens any UPI app with the payee and amount filled in. */
+  uri: z.string().startsWith('upi://pay?'),
+  qrPngBase64: z.string(),
+  payeeName: z.string(),
+  payeeVpa: z.string(),
+  amount: money,
+  txnRef: z.string(),
+  expiresAt: z.string(),
+});
+export type UpiLink = z.infer<typeof UpiLinkSchema>;
+
+export const UpiIdSchema = z.object({
+  upiVpa: z.string().nullable(),
+  /** GROUP: set for this group; PROFILE: from the member's own profile. */
+  source: z.enum(['GROUP', 'PROFILE']).nullable(),
+});
+export type UpiId = z.infer<typeof UpiIdSchema>;
 
 export interface RecordPaymentInput {
   /** The plan the user was looking at; the server refuses if it changed meanwhile. */
   settlementId: string;
   stepId: string;
   amount: string;
+  method?: Exclude<PaymentMethod, 'UPI'>;
+  /** Bank reference, only for bank transfers. */
+  utr?: string;
   note?: string;
+}
+
+export interface StartUpiInput {
+  settlementId: string;
+  stepId: string;
+  amount: string;
 }
 
 export function settlementApi(client: ApiClient) {
@@ -92,8 +154,42 @@ export function settlementApi(client: ApiClient) {
       client.request(`${g(groupId)}/settlements/${encodeURIComponent(settlementId)}/check`, {
         schema: z.object({ settlementId: z.string(), reproducible: z.boolean() }),
       }),
-    payments: (groupId: string) =>
-      client.request(`${g(groupId)}/payments`, { schema: z.array(PaymentSchema) }),
+    payments: (groupId: string, filter: { status?: PaymentStatus[]; memberId?: string } = {}) => {
+      const q = new URLSearchParams();
+      if (filter.status?.length) q.set('status', filter.status.join(','));
+      if (filter.memberId) q.set('memberId', filter.memberId);
+      const qs = q.toString();
+      return client.request(`${g(groupId)}/payments${qs ? `?${qs}` : ''}`, {
+        schema: z.array(PaymentSchema),
+      });
+    },
+    /** Starts a UPI payment: reserves the amount and returns a payment to open in a UPI app. */
+    startUpi: (groupId: string, input: StartUpiInput, idempotencyKey: string) =>
+      client.request(`${g(groupId)}/payments/upi`, {
+        method: 'POST',
+        body: input,
+        schema: PaymentSchema,
+        idempotencyKey,
+      }),
+    upiLink: (groupId: string, id: string) =>
+      client.request(`${p(groupId, id)}/upi-link`, { schema: UpiLinkSchema }),
+    /** "I've paid": optionally with the bank reference (UTR) or a screenshot already uploaded as a receipt. */
+    claimPayment: (groupId: string, id: string, input: { utr?: string; evidenceReceiptId?: string } = {}) =>
+      client.request(`${p(groupId, id)}/claim`, { method: 'POST', body: input, schema: PaymentSchema }),
+    disputePayment: (groupId: string, id: string, reason: string) =>
+      client.request(`${p(groupId, id)}/dispute`, {
+        method: 'POST',
+        body: { reason },
+        schema: PaymentSchema,
+      }),
+    upiId: (groupId: string, memberId: string) =>
+      client.request(`${g(groupId)}/members/${encodeURIComponent(memberId)}/upi-id`, { schema: UpiIdSchema }),
+    setUpiId: (groupId: string, memberId: string, upiVpa: string) =>
+      client.request(`${g(groupId)}/members/${encodeURIComponent(memberId)}/upi-id`, {
+        method: 'PUT',
+        body: { upiVpa },
+        schema: UpiIdSchema,
+      }),
     /** Safe to retry with the same key: the payment is recorded once. */
     recordPayment: (groupId: string, input: RecordPaymentInput, idempotencyKey: string) =>
       client.request(`${g(groupId)}/payments`, {

@@ -29,6 +29,11 @@ public record Receipt(
 
     public record Link(String type, ObjectId id, ObjectId byMemberId, Instant at) {}
 
+    /** Uploaded and verified. */
+    public boolean isReady() {
+        return status == ReceiptStatus.READY;
+    }
+
     public boolean isLinkedTo(String type, ObjectId id) {
         return linked.stream().anyMatch(l -> l.type().equals(type) && l.id().equals(id));
     }

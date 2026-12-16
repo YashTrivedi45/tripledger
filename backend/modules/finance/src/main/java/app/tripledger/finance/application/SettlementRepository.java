@@ -23,4 +23,7 @@ public interface SettlementRepository {
     void setStatus(ObjectId groupId, ObjectId id, String status);
 
     void publish(ObjectId groupId, ObjectId id, ObjectId byMemberId, Instant at);
+
+    /** Groups whose plan is shared and not yet complete (for reminders). */
+    List<ObjectId> groupsWithPublishedPlans(int limit);
 }

@@ -27,6 +27,7 @@ export const useSession = create<SessionState>(() => ({
  */
 export function createSessionManager(client: ApiClient, storage: TokenStorage) {
   let inflight: Promise<string | null> | null = null;
+  const beforeSignOut = new Set<() => Promise<void>>();
 
   async function adopt(session: Session) {
     await storage.setRefreshToken(session.refreshToken);
@@ -119,7 +120,18 @@ export function createSessionManager(client: ApiClient, storage: TokenStorage) {
     },
 
     /** Signs out this device; with everywhere=true, every device. Local sign-out happens even if offline. */
+    /** Runs before signing out, while still signed in (e.g. to stop push to this phone). Returns an unsubscribe. */
+    onBeforeSignOut(hook: () => Promise<void>) {
+      beforeSignOut.add(hook);
+      return () => {
+        beforeSignOut.delete(hook);
+      };
+    },
+
     async signOut(everywhere = false) {
+      for (const hook of beforeSignOut) {
+        await hook().catch(() => undefined); // best effort: never block signing out
+      }
       const refreshToken = await storage.getRefreshToken();
       try {
         if (everywhere) {

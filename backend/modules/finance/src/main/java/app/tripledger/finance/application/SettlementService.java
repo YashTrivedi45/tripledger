@@ -14,6 +14,7 @@ import app.tripledger.platform.id.Ids;
 import app.tripledger.platform.mongo.MongoErrors;
 import app.tripledger.platform.mongo.MongoTransactional;
 import app.tripledger.platform.outbox.OutboxPublisher;
+import app.tripledger.platform.outbox.Recipients;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Instance;
 import java.math.BigDecimal;
@@ -150,10 +151,11 @@ public class SettlementService {
                 "settlement",
                 plan.id(),
                 Map.of("planVersion", plan.planVersion(), "ledgerSeq", plan.basedOnLedgerSeq())));
-        outbox.publish(
-                ctx.groupId(),
-                FinanceEvents.SETTLEMENT_PUBLISHED,
-                Map.of("text", text, "settlementId", plan.id().toHexString()));
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("text", text);
+        payload.put("settlementId", plan.id().toHexString());
+        Recipients.add(payload, ctx.memberId(), List.of(), false, true);
+        outbox.publish(ctx.groupId(), FinanceEvents.SETTLEMENT_PUBLISHED, payload);
         return published;
     }
 
@@ -185,6 +187,11 @@ public class SettlementService {
         return again.steps().equals(stored.steps())
                 && sameAmounts(again.outstanding(), stored.outstanding())
                 && again.fundBalance().compareTo(stored.fundBalance()) == 0;
+    }
+
+    /** Groups with a shared plan that still has payments to make (for reminders). */
+    public List<ObjectId> groupsSettlingUp(int limit) {
+        return plans.groupsWithPublishedPlans(limit);
     }
 
     // ---- payments ------------------------------------------------------------------------------------------------
@@ -242,10 +249,11 @@ public class SettlementService {
                 "payment",
                 paymentId,
                 details));
-        outbox.publish(
-                ctx.groupId(),
-                FinanceEvents.SETTLEMENT_PAYMENT_POSTED,
-                Map.of("text", text + ".", "paymentId", paymentId.toHexString()));
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("text", text + ".");
+        payload.put("paymentId", paymentId.toHexString());
+        Recipients.add(payload, ctx.memberId(), java.util.Arrays.asList(from == null ? custodian(ctx) : from, to));
+        outbox.publish(ctx.groupId(), FinanceEvents.SETTLEMENT_PAYMENT_POSTED, payload);
         return posted;
     }
 

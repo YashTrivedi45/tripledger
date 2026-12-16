@@ -6,6 +6,7 @@ import { sessionManager } from '@/api';
 import { useSession } from '@/auth/session';
 import { LoadingView } from '@/components/LoadingView';
 import { RealtimeBridge } from '@/features/chat/RealtimeBridge';
+import { PushBridge } from '@/features/notifications/PushBridge';
 import { AppProviders } from '@/providers/AppProviders';
 
 export default function RootLayout() {
@@ -31,6 +32,7 @@ function RootStack() {
   return (
     <>
       {signedIn && userId && <RealtimeBridge userId={userId} />}
+      {signedIn && userId && <PushBridge key={userId} />}
       <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal' }}>
         <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="(auth)" options={{ headerShown: false }} />
@@ -47,6 +49,7 @@ function RootStack() {
           <Stack.Screen name="groups/[id]/expenses/[expenseId]" options={{ title: 'Expense' }} />
           <Stack.Screen name="groups/[id]/fund" options={{ title: 'Common fund' }} />
           <Stack.Screen name="groups/[id]/balances" options={{ title: 'Balances' }} />
+          <Stack.Screen name="groups/[id]/settle" options={{ title: 'Settle up' }} />
           <Stack.Screen name="join/index" options={{ title: 'Join a group' }} />
         </Stack.Protected>
         {/* Reachable from a deep link while signed out; it sends the user to sign in and back. */}

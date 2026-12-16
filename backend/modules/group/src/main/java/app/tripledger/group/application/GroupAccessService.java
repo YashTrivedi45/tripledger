@@ -71,6 +71,19 @@ public class GroupAccessService {
                         .map(m -> new MemberContext(g, m)));
     }
 
+    /**
+     * The membership of one of the group's admins, for scheduled work that acts for the group as a whole (e.g.
+     * reminders). Empty when the group is gone or has no active admin.
+     */
+    public java.util.Optional<MemberContext> adminContext(ObjectId groupId) {
+        return groups.findById(groupId)
+                .filter(Group::isVisible)
+                .flatMap(g -> members.listByGroup(groupId, false).stream()
+                        .filter(Member::isAdmin)
+                        .min(java.util.Comparator.comparingInt(Member::joinOrder))
+                        .map(m -> new MemberContext(g, m)));
+    }
+
     private static ApiException notFound() {
         return ApiException.notFound("Group");
     }

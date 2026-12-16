@@ -13,6 +13,7 @@ import app.tripledger.platform.error.ApiException;
 import app.tripledger.platform.id.Ids;
 import app.tripledger.platform.mongo.MongoTransactional;
 import app.tripledger.platform.outbox.OutboxPublisher;
+import app.tripledger.platform.outbox.Recipients;
 import jakarta.enterprise.context.ApplicationScoped;
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -342,6 +343,11 @@ public class ContributionService {
         Map<String, Object> payload = new HashMap<>();
         payload.put("contributionId", c.id().toHexString());
         payload.put("text", text(ctx, roster, c, event));
+        // Notify: the fund holder (or admins) about money to confirm; the contributor about the outcome.
+        List<ObjectId> notify = FinanceEvents.CONTRIBUTION_PROPOSED.equals(event)
+                ? FinancePolicy.awaitingContribution(ctx, roster)
+                : List.of(c.memberId());
+        Recipients.add(payload, ctx.memberId(), notify);
         outbox.publish(ctx.groupId(), event, payload);
     }
 

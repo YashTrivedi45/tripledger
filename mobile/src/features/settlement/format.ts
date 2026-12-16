@@ -17,10 +17,41 @@ export function describeStep(step: Step, currency: string, meId?: string): strin
 }
 
 export const PAYMENT_STATUS: Record<Payment['status'], string> = {
+  INITIATED: 'UPI payment started',
   CLAIMED: 'Waiting for confirmation',
   CONFIRMED: 'Confirmed',
+  DISPUTED: 'Disputed: an admin decides',
   CANCELLED: 'Withdrawn',
+  EXPIRED: 'UPI link expired',
 };
+
+export const PAYMENT_METHOD: Record<Payment['method'], string> = {
+  UPI: 'UPI',
+  CASH: 'Cash',
+  BANK_TRANSFER: 'Bank transfer',
+  OTHER: 'Other',
+};
+
+/** Payments that still hold part of the plan: started, claimed or disputed. */
+export const isOpenPayment = (p: Pick<Payment, 'status'>) =>
+  p.status === 'INITIATED' || p.status === 'CLAIMED' || p.status === 'DISPUTED';
+
+/**
+ * The bank reference (UTR / UPI reference no.) a payer copies from their UPI app: 12 digits, spaces allowed.
+ * Empty input is fine (it is optional): returns ''. Invalid: null.
+ */
+export function normalizeUtr(input: string): string | null {
+  const t = input.replace(/\s+/g, '');
+  if (t === '') return '';
+  return /^\d{12}$/.test(t) ? t : null;
+}
+
+/** A UPI ID such as name@okaxis. Empty is allowed (removes it). Invalid: null. */
+export function normalizeVpa(input: string): string | null {
+  const t = input.trim().toLowerCase();
+  if (t === '') return '';
+  return /^[a-z0-9._-]{2,256}@[a-z][a-z0-9.-]{1,64}$/.test(t) ? t : null;
+}
 
 /** A typed amount, if it is a valid payment for this step: above zero, at most two decimals, at most what is due. */
 export function validPartialAmount(input: string, due: string): string | null {

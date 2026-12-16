@@ -17,6 +17,7 @@ import app.tripledger.platform.error.ApiException;
 import app.tripledger.platform.id.Ids;
 import app.tripledger.platform.mongo.MongoTransactional;
 import app.tripledger.platform.outbox.OutboxPublisher;
+import app.tripledger.platform.outbox.Recipients;
 import jakarta.enterprise.context.ApplicationScoped;
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -255,7 +256,12 @@ public class ExpenseService {
         details.put("newAmount", confirmed.amount().toPlainString());
         details.put("reason", why);
         audit.record(entry(ctx, "EXPENSE_CORRECTED", confirmed.id(), details));
-        publish(ctx, FinanceEvents.EXPENSE_CORRECTED, confirmed, correctedText(roster, ctx, old, confirmed, why));
+        publish(
+                ctx,
+                roster,
+                FinanceEvents.EXPENSE_CORRECTED,
+                confirmed,
+                correctedText(roster, ctx, old, confirmed, why));
         return outcome(ctx, roster, confirmed);
     }
 
@@ -716,7 +722,7 @@ public class ExpenseService {
             details.putAll(extra);
         }
         audit.record(entry(ctx, action, e.id(), details));
-        publish(ctx, event, e, text(ctx, roster, e, event));
+        publish(ctx, roster, event, e, text(ctx, roster, e, event));
     }
 
     private static AuditWriter.Entry entry(MemberContext ctx, String action, ObjectId id, Map<String, Object> details) {
@@ -724,10 +730,18 @@ public class ExpenseService {
                 ctx.groupId(), ctx.member().userId(), ctx.memberId(), action, "expense", id, details);
     }
 
-    private void publish(MemberContext ctx, String event, Expense e, String text) {
+    private void publish(MemberContext ctx, Roster roster, String event, Expense e, String text) {
         Map<String, Object> payload = new HashMap<>();
         payload.put("expenseId", e.id().toHexString());
         payload.put("text", text);
+        // Notify: whoever must confirm a proposal; the proposer when someone else decided on it.
+        List<ObjectId> notify = switch (event) {
+            case FinanceEvents.EXPENSE_PROPOSED -> FinancePolicy.awaitingExpense(ctx, roster, e.fundingSources());
+            case FinanceEvents.EXPENSE_CONFIRMED, FinanceEvents.EXPENSE_REJECTED, FinanceEvents.EXPENSE_REVERSED ->
+                e.proposedByMemberId() == null ? List.of() : List.of(e.proposedByMemberId());
+            default -> List.of();
+        };
+        Recipients.add(payload, ctx.memberId(), notify);
         outbox.publish(ctx.groupId(), event, payload);
     }
 

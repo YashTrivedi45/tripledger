@@ -18,6 +18,8 @@ public final class FinanceEvents {
     public static final String SETTLEMENT_PAYMENT_CLAIMED = "finance.settlement-payment-claimed";
     /** Published by the payment module: a recorded payment was withdrawn before confirmation. */
     public static final String SETTLEMENT_PAYMENT_CANCELLED = "finance.settlement-payment-cancelled";
+    /** Published by the payment module: the receiver says a claimed payment did not arrive. */
+    public static final String SETTLEMENT_PAYMENT_DISPUTED = "finance.settlement-payment-disputed";
 
     public static final java.util.Set<String> ALL = java.util.Set.of(
             EXPENSE_PROPOSED,
@@ -32,7 +34,8 @@ public final class FinanceEvents {
             SETTLEMENT_PUBLISHED,
             SETTLEMENT_PAYMENT_POSTED,
             SETTLEMENT_PAYMENT_CLAIMED,
-            SETTLEMENT_PAYMENT_CANCELLED);
+            SETTLEMENT_PAYMENT_CANCELLED,
+            SETTLEMENT_PAYMENT_DISPUTED);
 
     private FinanceEvents() {}
 }

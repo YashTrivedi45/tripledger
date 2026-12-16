@@ -70,6 +70,18 @@ class MongoSettlementRepository implements SettlementRepository {
     }
 
     @Override
+    public List<ObjectId> groupsWithPublishedPlans(int limit) {
+        return MongoTx.find(plans, Filters.eq("status", SettlementPlan.PUBLISHED))
+                .sort(com.mongodb.client.model.Sorts.ascending("groupId"))
+                .limit(limit)
+                .map(d -> d.groupId)
+                .into(new java.util.ArrayList<>())
+                .stream()
+                .distinct()
+                .toList();
+    }
+
+    @Override
     public void setStatus(ObjectId groupId, ObjectId id, String status) {
         MongoTx.updateOne(
                 plans,
