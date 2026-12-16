@@ -61,6 +61,7 @@ export function useInvalidateFinance() {
     Promise.all([
       qc.invalidateQueries({ queryKey: financeKeys.group(groupId) }),
       qc.invalidateQueries({ queryKey: financeKeys.summary }),
+      qc.invalidateQueries({ queryKey: ['dashboard'] }),
     ]);
 }
 

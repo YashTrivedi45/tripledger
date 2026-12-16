@@ -90,6 +90,24 @@ class S3ObjectStore implements ObjectStore {
     }
 
     @Override
+    public PresignedUrl presignDownload(String key, String mime, String fileName, Duration ttl) {
+        String safe = fileName.replaceAll("[^A-Za-z0-9._-]", "_");
+        PresignedGetObjectRequest p = presigner.presignGetObject(r -> r.signatureDuration(ttl)
+                .getObjectRequest(o -> o.bucket(bucket)
+                        .key(key)
+                        .responseContentType(mime)
+                        .responseContentDisposition("attachment; filename=\"" + safe + "\"")));
+        return new PresignedUrl(p.url().toString(), "GET", Map.of(), p.expiration());
+    }
+
+    @Override
+    public void put(String key, byte[] bytes, String mime) {
+        client.putObject(
+                r -> r.bucket(bucket).key(key).contentType(mime).contentLength((long) bytes.length),
+                software.amazon.awssdk.core.sync.RequestBody.fromBytes(bytes));
+    }
+
+    @Override
     public Optional<Long> size(String key) {
         try {
             return Optional.of(client.headObject(r -> r.bucket(bucket).key(key)).contentLength());

@@ -1,7 +1,7 @@
 # TripLedger — Architecture & Implementation Plan (Phase 1)
 
 > Working name: **TripLedger**. AI-powered group expense, common-fund and settlement app.
-> Status: Phase 1 approved 2026-12-15. Phase 2 (project initialization) complete — see `docs/phases/PHASE-2.md`. Phase 3 (authentication & group management) complete — see `docs/phases/PHASE-3.md`. Phase 4 (chat & real-time) complete — see `docs/phases/PHASE-4.md`. Phase 5 (finance core, manual forms) complete — see `docs/phases/PHASE-5.md`. Phase 6 (AI chat assistant) complete — see `docs/phases/PHASE-6.md`. Phase 7 (settlement & receipts) complete — see `docs/phases/PHASE-7.md`. Phase 8a (UPI payments & notifications) complete — see `docs/phases/PHASE-8.md`; 8b (PSP/webhooks, MCP server) awaits a business/legal decision; each lists deviations from this plan.
+> Status: Phase 1 approved 2026-12-15. Phase 2 (project initialization) complete — see `docs/phases/PHASE-2.md`. Phase 3 (authentication & group management) complete — see `docs/phases/PHASE-3.md`. Phase 4 (chat & real-time) complete — see `docs/phases/PHASE-4.md`. Phase 5 (finance core, manual forms) complete — see `docs/phases/PHASE-5.md`. Phase 6 (AI chat assistant) complete — see `docs/phases/PHASE-6.md`. Phase 7 (settlement & receipts) complete — see `docs/phases/PHASE-7.md`. Phase 8a (UPI payments & notifications) complete — see `docs/phases/PHASE-8.md`; 8b (PSP/webhooks, MCP server) awaits a business/legal decision; Phase 9 (dashboards & Excel export) complete — see `docs/phases/PHASE-9.md`; each lists deviations from this plan.
 > Date: 2026-12-15
 
 ---

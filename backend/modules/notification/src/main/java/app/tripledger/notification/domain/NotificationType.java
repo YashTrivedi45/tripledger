@@ -9,5 +9,6 @@ public enum NotificationType {
     PAYMENT_DISPUTED,
     SETTLEMENT_CHANGED,
     PAYMENT_REMINDER,
+    EXPORT_READY,
     UPDATE
 }

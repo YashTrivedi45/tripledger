@@ -80,6 +80,11 @@ public class ContributionService {
         return contributions.list(ctx.groupId(), memberId, 1000);
     }
 
+    /** Every contribution in every status (for the export). */
+    public List<Contribution> all(MemberContext ctx) {
+        return contributions.list(ctx.groupId(), null, 100_000);
+    }
+
     public Outcome get(MemberContext ctx, String rawId) {
         return outcome(ctx, roster(ctx), find(ctx, rawId));
     }

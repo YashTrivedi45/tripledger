@@ -14,6 +14,10 @@ export function notificationHref(data: Record<string, unknown> | null | undefine
       return `${g}/fund`;
     case 'chat':
       return `${g}/chat`;
+    case 'export':
+      return `${g}/export`;
+    case 'dashboard':
+      return `${g}/dashboard`;
     case 'expense':
       return id ? `${g}/expenses/${id}` : `${g}/expenses`;
     default:

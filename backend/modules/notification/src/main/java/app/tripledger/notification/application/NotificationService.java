@@ -81,6 +81,19 @@ public class NotificationService {
         return n;
     }
 
+    /** For other modules, which name the type (a {@code NotificationType} constant) instead of using the enum. */
+    public int notifyMembers(
+            MemberContext ctx,
+            Collection<ObjectId> memberIds,
+            String typeName,
+            String title,
+            String body,
+            Map<String, String> data,
+            String dedupeKey) {
+        return notifyMembers(
+                ctx, memberIds, false, false, null, NotificationType.valueOf(typeName), title, body, data, dedupeKey);
+    }
+
     public List<Notification> feed(ObjectId userId, String before, int limit) {
         ObjectId cursor = before == null || before.isBlank() ? null : Ids.parse(before, "Notification");
         return notifications.forUser(userId, cursor, Math.max(1, Math.min(limit, 100)));

@@ -15,6 +15,12 @@ public interface ObjectStore {
 
     PresignedUrl presignGet(String key, String mime, Duration ttl);
 
+    /** A download link that saves as {@code fileName} (ASCII letters, digits, '-', '_' and '.' only). */
+    PresignedUrl presignDownload(String key, String mime, String fileName, Duration ttl);
+
+    /** Stores a file the server made itself (e.g. an export). */
+    void put(String key, byte[] bytes, String mime);
+
     /** The stored object's size, if it exists. */
     Optional<Long> size(String key);
 

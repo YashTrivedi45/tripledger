@@ -101,17 +101,24 @@ public class FinanceQueries {
     }
 
     /** How many pending items the member in {@code view} could confirm. */
-    int awaitingCount(GroupService.GroupView view) {
-        MemberContext ctx = new MemberContext(view.group(), view.me());
-        int n = 0;
+    public int awaitingCount(GroupService.GroupView view) {
+        Awaiting a = awaiting(new MemberContext(view.group(), view.me()));
+        return a.expenses() + a.contributions();
+    }
+
+    /** What waits for this member to confirm: expenses they may confirm, and contributions (fund holder / admin). */
+    public record Awaiting(int expenses, int contributions) {}
+
+    public Awaiting awaiting(MemberContext ctx) {
+        int e = 0;
         if (expenses.countProposed(ctx.groupId()) > 0) {
-            n += (int) expenses.listProposed(ctx.groupId()).stream()
-                    .filter(e -> FinancePolicy.canConfirmExpense(ctx, e.fundingSources()))
+            e = (int) expenses.listProposed(ctx.groupId()).stream()
+                    .filter(x -> FinancePolicy.canConfirmExpense(ctx, x.fundingSources()))
                     .count();
         }
-        if (FinancePolicy.canConfirmContribution(ctx)) {
-            n += contributions.listProposed(ctx.groupId()).size();
-        }
-        return n;
+        int c = FinancePolicy.canConfirmContribution(ctx)
+                ? contributions.listProposed(ctx.groupId()).size()
+                : 0;
+        return new Awaiting(e, c);
     }
 }

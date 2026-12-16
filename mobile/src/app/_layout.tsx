@@ -50,6 +50,9 @@ function RootStack() {
           <Stack.Screen name="groups/[id]/fund" options={{ title: 'Common fund' }} />
           <Stack.Screen name="groups/[id]/balances" options={{ title: 'Balances' }} />
           <Stack.Screen name="groups/[id]/settle" options={{ title: 'Settle up' }} />
+          <Stack.Screen name="groups/[id]/dashboard" options={{ title: 'Overview' }} />
+          <Stack.Screen name="groups/[id]/export" options={{ title: 'Export to Excel' }} />
+          <Stack.Screen name="groups/[id]/audit" options={{ title: 'Audit log' }} />
           <Stack.Screen name="join/index" options={{ title: 'Join a group' }} />
         </Stack.Protected>
         {/* Reachable from a deep link while signed out; it sends the user to sign in and back. */}

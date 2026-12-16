@@ -9,7 +9,7 @@ export const NotificationSchema = z.object({
   type: z.string(),
   title: z.string(),
   body: z.string(),
-  /** Where tapping it leads: groupId, screen (expense, fund, settle, chat) and an id. */
+  /** Where tapping it leads: groupId, screen (expense, fund, settle, chat, export, dashboard) and an id. */
   data: z.record(z.string(), z.string()),
   read: z.boolean(),
   createdAt: z.string(),

@@ -41,7 +41,37 @@ public class BalanceService {
         this.groups = groups;
     }
 
-    public record MemberBalance(Member member, MemberTotals totals) {}
+    public record MemberBalance(Member member, MemberTotals totals) {
+
+        /** The same figures without the domain type, for other modules. */
+        public Figures figures() {
+            return new Figures(
+                    totals.paidPersonally(), totals.contributed(), totals.share(), totals.settled(), totals.net());
+        }
+    }
+
+    /** A member's position: {@code net = paid + contributed + settled − share} (settled: paid out − received). */
+    public record Figures(
+            BigDecimal paidPersonally, BigDecimal contributed, BigDecimal share, BigDecimal settled, BigDecimal net) {
+
+        public static final Figures ZERO = new Figures(
+                BigDecimal.ZERO.setScale(2),
+                BigDecimal.ZERO.setScale(2),
+                BigDecimal.ZERO.setScale(2),
+                BigDecimal.ZERO.setScale(2),
+                BigDecimal.ZERO.setScale(2));
+    }
+
+    /** The §4.4 reconciliation figures, for other modules. */
+    public record Totals(
+            BigDecimal totalExpenses,
+            BigDecimal paidPersonally,
+            BigDecimal totalShares,
+            BigDecimal fundCollected,
+            BigDecimal fundSpent,
+            BigDecimal fundBalance,
+            BigDecimal totalReceivable,
+            BigDecimal totalPayable) {}
 
     public record GroupBalances(
             List<MemberBalance> members,
@@ -83,7 +113,20 @@ public class BalanceService {
             BigDecimal projectedFund,
             boolean projectionMatches,
             boolean ok,
-            long ledgerSeq) {}
+            long ledgerSeq) {
+
+        public Totals totals() {
+            return new Totals(
+                    figures.totalExpenses(),
+                    figures.totalPaidPersonally(),
+                    figures.totalShares(),
+                    figures.fundCollected(),
+                    figures.fundSpent(),
+                    figures.fundBalance(),
+                    figures.totalReceivable(),
+                    figures.totalPayable());
+        }
+    }
 
     /**
      * Admin check that every way of adding things up agrees: journals among themselves (§4.4), journals vs the

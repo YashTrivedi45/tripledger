@@ -410,6 +410,16 @@ public class SettlementPaymentService {
                 .toList();
     }
 
+    /** Admin: every payment in the group, in every status, oldest first (for the export). */
+    public List<SettlementPayment> all(MemberContext ctx) {
+        if (!ctx.isAdmin()) {
+            throw ApiException.forbidden("Only group admins can export payments");
+        }
+        List<SettlementPayment> out = new ArrayList<>(payments.list(ctx.groupId(), List.of(), 100_000));
+        out.sort(java.util.Comparator.comparing(SettlementPayment::id));
+        return out;
+    }
+
     // ---- internals -----------------------------------------------------------------------------------------------
 
     private record Target(SettlementPlan plan, SettlementPlan.Step step, ObjectId executor, BigDecimal amount) {

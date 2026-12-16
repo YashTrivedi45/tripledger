@@ -40,6 +40,7 @@
         <anthropic-java.version>3.22.0</anthropic-java.version>
         <awssdk.version>2.61.1</awssdk.version>
         <zxing.version>3.5.4</zxing.version>
+        <poi.version>6.0.1</poi.version>
 
         <compiler-plugin.version>3.14.1</compiler-plugin.version>
         <surefire-plugin.version>3.5.4</surefire-plugin.version>
@@ -50,6 +51,11 @@
 
     <dependencyManagement>
         <dependencies>
+            <dependency>
+                <groupId>org.apache.poi</groupId>
+                <artifactId>poi-ooxml</artifactId>
+                <version>${poi.version}</version>
+            </dependency>
             <dependency>
                 <groupId>com.google.zxing</groupId>
                 <artifactId>core</artifactId>

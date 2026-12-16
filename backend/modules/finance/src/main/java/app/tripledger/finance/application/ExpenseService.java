@@ -122,6 +122,11 @@ public class ExpenseService {
         return expenses.list(ctx.groupId(), filter, 500);
     }
 
+    /** Every expense in every status (for the export and dashboards), newest first. */
+    public List<Expense> all(MemberContext ctx) {
+        return expenses.list(ctx.groupId(), new ExpenseRepository.Filter(null, null, null, null, null), 100_000);
+    }
+
     public Outcome describe(MemberContext ctx, Roster roster, Expense e) {
         return outcome(ctx, roster, e);
     }

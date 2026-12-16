@@ -37,6 +37,13 @@ export default function GroupDetailScreen() {
         contentContainerStyle={styles.content}
       >
         <GroupHeader group={g} />
+        <Button
+          mode="contained"
+          icon="view-dashboard-outline"
+          onPress={() => router.push({ pathname: '/groups/[id]/dashboard', params: { id } })}
+        >
+          Trip overview
+        </Button>
         <View style={styles.actions}>
           <Button
             mode="contained-tonal"
