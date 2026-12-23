@@ -1,4 +1,4 @@
-// Least-privilege MongoDB roles for TripLedger (self-managed MongoDB; for Atlas see docs/deploy/ATLAS.md, which
+// Least-privilege MongoDB roles for Equora (self-managed MongoDB; for Atlas see docs/deploy/ATLAS.md, which
 // creates the same roles with the Atlas CLI). Run once as a user administrator; it is idempotent:
 //   mongosh "$ADMIN_URI" --quiet --eval "const DB_NAME='tripledger'" infra/ops/mongo-roles.js
 //

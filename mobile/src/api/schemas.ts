@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-/** Response shapes of the TripLedger API, validated at runtime. Money is always a decimal string. */
+/** Response shapes of the Equora API, validated at runtime. Money is always a decimal string. */
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const money = z.string().regex(/^-?\d+(\.\d{1,2})?$/);

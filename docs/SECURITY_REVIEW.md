@@ -1,4 +1,4 @@
-# TripLedger — Security review (Phase 10)
+# Equora — Security review (Phase 10)
 
 Reviewed 2026-12-16 against ARCHITECTURE §11 and the project rules. Scope: the backend API (all modules), the mobile
 app, the container image, the deployment configuration and the CI pipeline. This is an internal review by the team

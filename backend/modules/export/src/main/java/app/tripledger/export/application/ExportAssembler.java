@@ -131,7 +131,7 @@ public class ExportAssembler {
                 chatRows.add(new ExportData.ChatRow(
                         m.seq(),
                         m.createdAt(),
-                        m.senderMemberId() == null ? "TripLedger" : names.of(m.senderMemberId()),
+                        m.senderMemberId() == null ? "Equora" : names.of(m.senderMemberId()),
                         String.valueOf(m.kind()),
                         m.deleted() ? "(deleted)" : SheetText.cell(m.text()),
                         m.editedAt() != null,

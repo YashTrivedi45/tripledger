@@ -1,4 +1,4 @@
-# Deploying TripLedger
+# Deploying Equora
 
 Production shape: a stateless **API container** (one or more hosts) behind a **TLS proxy**, **MongoDB Atlas** for all
 data, a private **S3-compatible bucket** for receipts and exports, and the **mobile app built with EAS**. Nothing on

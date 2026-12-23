@@ -64,6 +64,6 @@ public final class SheetText {
         if (safe.length() > 40) {
             safe = safe.substring(0, 40);
         }
-        return "TripLedger-" + safe + "-" + date + ".xlsx";
+        return "Equora-" + safe + "-" + date + ".xlsx";
     }
 }

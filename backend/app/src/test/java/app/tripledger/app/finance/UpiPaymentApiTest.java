@@ -90,7 +90,7 @@ class UpiPaymentApiTest {
                 .statusCode(201)
                 .body("status", equalTo("INITIATED"))
                 .body("method", equalTo("UPI"))
-                .body("upiTxnRef", startsWith("TL"))
+                .body("upiTxnRef", startsWith("EQ"))
                 .body("canPayWithUpi", equalTo(true))
                 .body("canClaim", equalTo(true))
                 .body("canConfirm", equalTo(false))
@@ -113,7 +113,7 @@ class UpiPaymentApiTest {
                 .extract()
                 .path("$");
         assertThat((String) link.get("uri"))
-                .startsWith("upi://pay?pa=Ankit.P%40okaxis&pn=Ankit&am=300.00&cu=INR&tn=TripLedger%20Manali&tr=TL")
+                .startsWith("upi://pay?pa=Ankit.P%40okaxis&pn=Ankit&am=300.00&cu=INR&tn=Equora%20Manali&tr=EQ")
                 .endsWith((String) started.get("upiTxnRef"));
         byte[] png = Base64.getDecoder().decode((String) link.get("qrPngBase64"));
         assertThat(png).startsWith(0x89, 'P', 'N', 'G');

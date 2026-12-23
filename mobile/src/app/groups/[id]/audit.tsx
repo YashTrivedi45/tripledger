@@ -40,7 +40,7 @@ export default function AuditLogScreen() {
         renderItem={({ item }) => (
           <List.Item
             title={auditActionLabel(item.action)}
-            description={`${item.actor ?? 'TripLedger'} · ${formatMessageTime(item.at)}`}
+            description={`${item.actor ?? 'Equora'} · ${formatMessageTime(item.at)}`}
             left={(p) => <List.Icon {...p} icon="history" />}
           />
         )}

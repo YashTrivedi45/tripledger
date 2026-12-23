@@ -67,7 +67,7 @@ class InvitationApiTest {
                 .then()
                 .statusCode(201)
                 .body("code", matchesPattern("^[0-9A-HJKMNP-TV-Z]{10}$"))
-                .body("link", matchesPattern("^tripledger://join/.{10}$"))
+                .body("link", matchesPattern("^equora://join/.{10}$"))
                 .body("maxUses", equalTo(50))
                 .extract()
                 .path("code");

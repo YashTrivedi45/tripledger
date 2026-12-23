@@ -176,7 +176,7 @@ public class SettlementPaymentService {
                 PaymentMethod.UPI,
                 PaymentStatus.INITIATED,
                 // Unique per payment; UPI apps accept up to 35 characters.
-                "TL" + id.toHexString().toUpperCase(Locale.ROOT),
+                "EQ" + id.toHexString().toUpperCase(Locale.ROOT),
                 null,
                 now.plus(config.initiatedTtl()),
                 null,
@@ -204,7 +204,7 @@ public class SettlementPaymentService {
         UpiIdService.UpiId upi = payeeUpi(ctx, p.toMemberId());
         String payee = roster.name(p.toMemberId());
         String uri = Upi.payLink(
-                upi.upiVpa(), payee, p.amount(), "TripLedger " + ctx.group().name(), p.upiTxnRef());
+                upi.upiVpa(), payee, p.amount(), "Equora " + ctx.group().name(), p.upiTxnRef());
         String png = Base64.getEncoder().encodeToString(qr.png(uri, 480));
         return new UpiLink(uri, png, payee, upi.upiVpa(), p.amount(), p.upiTxnRef(), p.expiresAt());
     }

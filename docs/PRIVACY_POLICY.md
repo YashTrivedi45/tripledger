@@ -1,4 +1,4 @@
-# TripLedger Privacy Policy
+# Equora Privacy Policy
 
 > **Draft for the owner to complete and have reviewed by a lawyer before publication.** Items in [brackets] must be
 > filled in. Written to match what the app actually does as of Phase 10 (2026-12-16) and India's Digital Personal
@@ -7,7 +7,7 @@
 **Effective date:** [date] · **Data Fiduciary:** [legal entity name, address] · **Contact / Grievance Officer:**
 [name, email, postal address]
 
-TripLedger helps groups of friends record shared trip expenses, run a common fund, chat and settle up. This policy
+Equora helps groups of friends record shared trip expenses, run a common fund, chat and settle up. This policy
 explains what personal data we process, why, who else receives it, how long we keep it and what rights you have.
 
 ## 1. What we collect
@@ -25,7 +25,7 @@ explains what personal data we process, why, who else receives it, how long we k
 
 We **never** ask for or store UPI PINs, OTPs, card numbers, net-banking credentials or bank statements, and we do not
 access your Google Pay, PhonePe, Paytm or bank transaction history. When you pay through UPI, your own UPI app handles
-the payment; TripLedger only records what you and the receiver confirm.
+the payment; Equora only records what you and the receiver confirm.
 
 ## 2. Legal basis
 
@@ -105,7 +105,7 @@ Act requires.
 
 ## 8. Children
 
-TripLedger is not intended for anyone under 18. We do not knowingly process children's data; if you believe a child
+Equora is not intended for anyone under 18. We do not knowingly process children's data; if you believe a child
 has an account, contact us and we will delete it.
 
 ## 9. Changes

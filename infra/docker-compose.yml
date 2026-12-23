@@ -1,4 +1,4 @@
-# Local infrastructure for TripLedger development.
+# Local infrastructure for Equora development.
 #   docker compose -f infra/docker-compose.yml up -d --wait
 #
 # - MongoDB runs as a single-node replica set (rs0): the backend requires multi-document transactions.

@@ -23,7 +23,7 @@ export const MessageBubble = memo(function MessageBubble({
 }: Props) {
   const theme = useTheme();
   if (!m.senderMemberId) {
-    // From TripLedger itself (someone joined, and later: transactions, payments).
+    // From Equora itself (someone joined, and later: transactions, payments).
     return (
       <View style={styles.system} accessibilityRole="text">
         <Text variant="labelMedium" style={styles.systemText}>

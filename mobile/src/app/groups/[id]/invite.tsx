@@ -58,7 +58,7 @@ function InviteCard({
   personFor?: string;
 }) {
   const message =
-    `Join "${groupName}" on TripLedger: ${invitation.link}\n` +
+    `Join "${groupName}" on Equora: ${invitation.link}\n` +
     `Or enter code ${invitation.displayCode} in the app.`;
   return (
     <View style={styles.content}>

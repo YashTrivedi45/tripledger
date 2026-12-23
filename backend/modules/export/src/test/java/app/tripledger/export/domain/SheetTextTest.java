@@ -22,8 +22,7 @@ class SheetTextTest {
 
     @Test
     void fileNamesAreSafe() {
-        assertThat(SheetText.fileName("Goa '26 / Trip!", "2026-12-20"))
-                .isEqualTo("TripLedger-Goa-26-Trip-2026-12-20.xlsx");
-        assertThat(SheetText.fileName("गोवा", "2026-12-20")).isEqualTo("TripLedger-trip-2026-12-20.xlsx");
+        assertThat(SheetText.fileName("Goa '26 / Trip!", "2026-12-20")).isEqualTo("Equora-Goa-26-Trip-2026-12-20.xlsx");
+        assertThat(SheetText.fileName("गोवा", "2026-12-20")).isEqualTo("Equora-trip-2026-12-20.xlsx");
     }
 }

@@ -1,4 +1,4 @@
-# TripLedger — Production readiness checklist (Phase 10 exit)
+# Equora — Production readiness checklist (Phase 10 exit)
 
 Phase 10's exit criterion is this checklist **signed off by the owner**.
 

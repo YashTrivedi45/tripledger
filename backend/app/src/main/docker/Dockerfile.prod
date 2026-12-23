@@ -1,4 +1,4 @@
-# Production image for the TripLedger API.
+# Production image for the Equora API.
 #
 # Build the application first, then the image (from backend/):
 #   ./mvnw -B package -DskipTests

@@ -31,7 +31,7 @@ class PlatformSmokeTest {
                 .get("/api/v1/meta")
                 .then()
                 .statusCode(200)
-                .body("name", equalTo("tripledger-api"))
+                .body("name", equalTo("equora-api"))
                 .body("apiVersion", equalTo(1))
                 .body("version", notNullValue())
                 .body("serverTime", notNullValue());
@@ -44,7 +44,7 @@ class PlatformSmokeTest {
                 .get("/q/openapi")
                 .then()
                 .statusCode(200)
-                .body("info.title", equalTo("TripLedger API"))
+                .body("info.title", equalTo("Equora API"))
                 .body("paths", org.hamcrest.Matchers.hasKey("/api/v1/meta"));
     }
 
@@ -55,7 +55,7 @@ class PlatformSmokeTest {
                 .then()
                 .statusCode(404)
                 .contentType("application/problem+json")
-                .body("type", equalTo("https://tripledger.app/errors/not-found"))
+                .body("type", equalTo("https://equora.app/errors/not-found"))
                 .body("status", equalTo(404))
                 .body("instance", equalTo("/api/v1/does-not-exist"));
     }

@@ -17,7 +17,7 @@ interface Props {
 }
 
 /**
- * A card from the TripLedger assistant: a question with answer buttons, or a proposal to confirm, edit or reject.
+ * A card from the Equora assistant: a question with answer buttons, or a proposal to confirm, edit or reject.
  * The assistant only proposes; nothing is recorded until someone taps Confirm.
  */
 export const AssistantCard = memo(function AssistantCard({
@@ -60,12 +60,12 @@ export const AssistantCard = memo(function AssistantCard({
   return (
     <View
       style={[styles.card, { backgroundColor: theme.colors.secondaryContainer }]}
-      accessibilityLabel={`TripLedger assistant: ${message.text ?? ''}`}
+      accessibilityLabel={`Equora assistant: ${message.text ?? ''}`}
     >
       <View style={styles.header}>
         <Icon source="robot-outline" size={16} color={theme.colors.onSecondaryContainer} />
         <Text variant="labelMedium" style={{ color: theme.colors.onSecondaryContainer }}>
-          TripLedger assistant
+          Equora assistant
         </Text>
       </View>
       <Text variant="bodyMedium" style={{ color: theme.colors.onSecondaryContainer }}>

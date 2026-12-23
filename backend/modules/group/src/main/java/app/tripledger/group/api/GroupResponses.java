@@ -16,7 +16,7 @@ import java.util.List;
 public final class GroupResponses {
 
     /** Deep-link scheme the mobile app registers (app.json {@code scheme}). */
-    static final String JOIN_LINK_PREFIX = "tripledger://join/";
+    static final String JOIN_LINK_PREFIX = "equora://join/";
 
     private GroupResponses() {}
 

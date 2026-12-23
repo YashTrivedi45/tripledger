@@ -134,7 +134,7 @@ class MessageWriter {
             throw ApiException.forbidden("You can only delete your own messages");
         }
         if (!m.kind().isUserAuthored()) {
-            throw ApiException.conflict("Messages from TripLedger itself cannot be deleted");
+            throw ApiException.conflict("Messages from Equora itself cannot be deleted");
         }
         if (m.deleted()) {
             return m;

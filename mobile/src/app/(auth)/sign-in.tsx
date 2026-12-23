@@ -33,7 +33,7 @@ export default function SignInScreen() {
     <Screen>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <Text variant="headlineMedium">TripLedger</Text>
+          <Text variant="headlineMedium">Equora</Text>
           <Text variant="bodyMedium">Split trip expenses with your group, right from the chat.</Text>
           <TextInput
             label="Email"

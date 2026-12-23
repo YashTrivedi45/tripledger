@@ -13,7 +13,7 @@ public enum ExtractionStatus {
     REJECTED,
     /** The member chose not to record it, or to use the form. */
     CANCELLED,
-    /** A transaction TripLedger cannot record from chat (yet); the reason was posted. */
+    /** A transaction Equora cannot record from chat (yet); the reason was posted. */
     UNSUPPORTED,
     /** No money transaction in the message. */
     IGNORED,

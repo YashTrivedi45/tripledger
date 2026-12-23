@@ -1,4 +1,4 @@
-# TLS termination (automatic Let's Encrypt certificates) in front of the TripLedger API.
+# TLS termination (automatic Let's Encrypt certificates) in front of the Equora API.
 {$API_DOMAIN} {
 	encode zstd gzip
 

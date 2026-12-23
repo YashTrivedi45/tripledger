@@ -139,7 +139,7 @@ public class ChatService {
     }
 
     /**
-     * Posts a message from the TripLedger assistant (a proposal card or a question), once per {@code dedupeKey},
+     * Posts a message from the Equora assistant (a proposal card or a question), once per {@code dedupeKey},
      * as a reply to the message it is about.
      */
     public ChatMessage postAssistant(

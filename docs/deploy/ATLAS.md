@@ -1,6 +1,6 @@
 # MongoDB Atlas setup
 
-TripLedger needs a **replica set** (multi-document transactions); every Atlas cluster is one.
+Equora needs a **replica set** (multi-document transactions); every Atlas cluster is one.
 
 ## Cluster
 

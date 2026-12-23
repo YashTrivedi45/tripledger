@@ -151,7 +151,7 @@ describe('realtime client', () => {
   });
 
   it('builds the socket URL from the API URL', () => {
-    expect(realtimeUrl('https://api.tripledger.app')).toBe('wss://api.tripledger.app/ws');
+    expect(realtimeUrl('https://api.equora.app')).toBe('wss://api.equora.app/ws');
     expect(realtimeUrl('http://192.168.1.10:8080')).toBe('ws://192.168.1.10:8080/ws');
   });
 });

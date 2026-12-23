@@ -8,7 +8,7 @@ import java.util.Objects;
 /**
  * Immutable monetary amount with a fixed scale of 2 (paise / cents).
  *
- * <p>All money in TripLedger flows through this type. It never accepts {@code double} or {@code float}, never rounds
+ * <p>All money in Equora flows through this type. It never accepts {@code double} or {@code float}, never rounds
  * silently, and refuses to combine amounts of different currencies. Values with more than two fractional digits are
  * rejected; callers that genuinely need rounding (e.g. percentage splits) must do it explicitly and distribute any
  * remainder themselves.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Logical backup of the TripLedger database: one compressed, checksummed archive.
+# Logical backup of the Equora database: one compressed, checksummed archive.
 # mongodump reads collection by collection, so writes during the dump can land in some collections and not others;
 # the ledger check after a restore (verify-ledger.js) catches any such tear. Atlas snapshots are fully consistent.
 #

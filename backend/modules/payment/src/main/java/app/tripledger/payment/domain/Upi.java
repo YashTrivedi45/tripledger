@@ -8,7 +8,7 @@ import java.util.regex.Pattern;
 
 /**
  * UPI deep links (NPCI "upi://pay" format) that any UPI app opens prefilled. A link only fills in the payment form:
- * the payer still approves it in their own app with their own PIN, which never touches TripLedger.
+ * the payer still approves it in their own app with their own PIN, which never touches Equora.
  */
 public final class Upi {
 

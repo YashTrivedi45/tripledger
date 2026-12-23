@@ -18,7 +18,7 @@ public enum ErrorCode {
     INTERNAL(500, "internal-error", "Unexpected server error"),
     SERVICE_UNAVAILABLE(503, "service-unavailable", "Service temporarily unavailable");
 
-    public static final String TYPE_PREFIX = "https://tripledger.app/errors/";
+    public static final String TYPE_PREFIX = "https://equora.app/errors/";
 
     private final int status;
     private final String slug;

@@ -275,7 +275,7 @@ function Plan(props: {
           </Card>
         )}
         <Text variant="bodySmall" style={styles.muted}>
-          Plan version {plan.planVersion} · ledger entry {plan.basedOnLedgerSeq}. TripLedger cannot see bank
+          Plan version {plan.planVersion} · ledger entry {plan.basedOnLedgerSeq}. Equora cannot see bank
           accounts: a payment counts once the person who received it (or an admin) confirms.
         </Text>
       </ScrollView>
@@ -506,7 +506,7 @@ function StartUpiDialog(props: {
           />
           <Text variant="bodySmall">
             Your UPI app opens with {step.to.displayName}&apos;s UPI ID and the amount filled in. You enter
-            your PIN there; TripLedger never sees it.
+            your PIN there; Equora never sees it.
           </Text>
           <FormError error={start.error} />
         </Dialog.Content>

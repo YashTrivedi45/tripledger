@@ -25,7 +25,7 @@ const job = (over: Partial<ExportJob> = {}): ExportJob => ({
   id: 'j1',
   status: 'READY',
   ledgerSeq: 14,
-  fileName: 'TripLedger-Udaipur-2026-12-20.xlsx',
+  fileName: 'Equora-Udaipur-2026-12-20.xlsx',
   sizeBytes: 48_213,
   sha256: 'a'.repeat(64),
   failure: null,
@@ -148,7 +148,7 @@ describe('dashboard api', () => {
       )
       .mockResolvedValueOnce(json(job()))
       .mockResolvedValueOnce(
-        json({ url: 'https://s3.test/x.xlsx?sig=1', fileName: 'TripLedger-Udaipur.xlsx', expiresAt: 'z' }),
+        json({ url: 'https://s3.test/x.xlsx?sig=1', fileName: 'Equora-Udaipur.xlsx', expiresAt: 'z' }),
       );
     const api = dashboardApi(client(fetchImpl));
 
@@ -212,17 +212,17 @@ describe('saving the workbook', () => {
   };
   const link = async () => ({
     url: 'https://s3.test/f?sig=1',
-    fileName: 'TripLedger-Udaipur-2026-12-20.xlsx',
+    fileName: 'Equora-Udaipur-2026-12-20.xlsx',
     expiresAt: 'z',
   });
 
   it('downloads a fresh link and opens the share sheet', async () => {
     const d = deps(true);
     const r = await saveWorkbook(link, d);
-    expect(r).toEqual({ kind: 'shared', uri: 'file:///cache/exports/TripLedger-Udaipur-2026-12-20.xlsx' });
+    expect(r).toEqual({ kind: 'shared', uri: 'file:///cache/exports/Equora-Udaipur-2026-12-20.xlsx' });
     expect(d.calls).toEqual([
-      'download https://s3.test/f?sig=1 TripLedger-Udaipur-2026-12-20.xlsx',
-      `share file:///cache/exports/TripLedger-Udaipur-2026-12-20.xlsx ${XLSX_MIME}`,
+      'download https://s3.test/f?sig=1 Equora-Udaipur-2026-12-20.xlsx',
+      `share file:///cache/exports/Equora-Udaipur-2026-12-20.xlsx ${XLSX_MIME}`,
     ]);
   });
 
@@ -240,7 +240,7 @@ describe('saving the workbook', () => {
 
   it('never lets a file name leave the cache folder', () => {
     expect(safeFileName('../../etc/passwd')).toBe('_.._etc_passwd.xlsx');
-    expect(safeFileName('TripLedger-Goa-2026-12-20.xlsx')).toBe('TripLedger-Goa-2026-12-20.xlsx');
+    expect(safeFileName('Equora-Goa-2026-12-20.xlsx')).toBe('Equora-Goa-2026-12-20.xlsx');
     expect(safeFileName('')).toBe('trip.xlsx');
     expect(safeFileName('...')).toBe('trip.xlsx');
     expect(safeFileName('a'.repeat(200)).length).toBeLessThanOrEqual(85);

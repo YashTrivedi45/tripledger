@@ -7,8 +7,8 @@ describe('invite codes', () => {
     ['ABCDE12345', 'ABCDE12345'],
     [' abcde-12345 ', 'ABCDE12345'],
     ['ABCDO1234I', 'ABCD01234I'.replace('I', '1')],
-    ['tripledger://join/ABCDE12345', 'ABCDE12345'],
-    ['https://tripledger.app/join/abcde-12345?x=1', 'ABCDE12345'],
+    ['equora://join/ABCDE12345', 'ABCDE12345'],
+    ['https://equora.app/join/abcde-12345?x=1', 'ABCDE12345'],
   ])('normalizes %s', (input, expected) => {
     expect(normalizeInviteCode(input)).toBe(expected);
   });

@@ -1,5 +1,5 @@
 /**
- * Real-time connection to the TripLedger API (`/ws`). Messages are always sent over REST; this socket only
+ * Real-time connection to the Equora API (`/ws`). Messages are always sent over REST; this socket only
  * delivers changes. Delivery is best effort, so every (re)subscription carries the last change counter (`rev`)
  * the app has seen and the server replays what was missed.
  *

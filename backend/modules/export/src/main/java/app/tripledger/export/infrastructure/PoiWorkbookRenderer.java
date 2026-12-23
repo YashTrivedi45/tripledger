@@ -345,9 +345,9 @@ class PoiWorkbookRenderer implements WorkbookRenderer {
                     i,
                     "About these figures",
                     "Balances are worked out by formulas from the Collections, Expense Register and Payment History"
-                            + " sheets, counting confirmed records only. The Ledger column is what TripLedger's ledger"
+                            + " sheets, counting confirmed records only. The Ledger column is what Equora's ledger"
                             + " says; every Check must read OK. Payments count once the receiver or an admin confirms"
-                            + " them: TripLedger does not see bank accounts.");
+                            + " them: Equora does not see bank accounts.");
             if (d.chatTruncated() || d.auditTruncated()) {
                 info(
                         s,

@@ -21,7 +21,7 @@ export const MessageSchema = z.object({
   /** Group-wide change counter at this message's latest change: a higher rev is a newer version. */
   rev: z.number(),
   clientMessageId: z.string().nullable(),
-  /** Null for messages from TripLedger itself. */
+  /** Null for messages from Equora itself. */
   senderMemberId: z.string().nullable(),
   // Unknown kinds from a newer server degrade to a generic bubble instead of failing the whole page.
   kind: z.union([MessageKindSchema, z.string()]),

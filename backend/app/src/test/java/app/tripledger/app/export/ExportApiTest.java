@@ -172,9 +172,7 @@ class ExportApiTest {
                 .path("id");
         Map<String, Object> done = awaitDone(id);
         assertThat(done.get("status")).as("failure: %s", done.get("failure")).isEqualTo("READY");
-        assertThat((String) done.get("fileName"))
-                .startsWith("TripLedger-Udaipur-")
-                .endsWith(".xlsx");
+        assertThat((String) done.get("fileName")).startsWith("Equora-Udaipur-").endsWith(".xlsx");
         assertThat((String) done.get("sha256")).hasSize(64);
 
         // Members cannot download it; the admin gets a short-lived link.

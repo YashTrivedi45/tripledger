@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-/** RFC 9457 problem body returned by the TripLedger API (application/problem+json). */
+/** RFC 9457 problem body returned by the Equora API (application/problem+json). */
 export const ProblemSchema = z
   .object({
     type: z.string().optional(),

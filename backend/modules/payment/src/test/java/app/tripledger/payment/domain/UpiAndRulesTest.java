@@ -9,11 +9,9 @@ class UpiAndRulesTest {
 
     @Test
     void buildsAStandardUpiLink() {
-        String link =
-                Upi.payLink("ravi.bhai@ybl", "Ravi bhai", new BigDecimal("242.86"), "TripLedger Udaipur", "TLABC");
+        String link = Upi.payLink("ravi.bhai@ybl", "Ravi bhai", new BigDecimal("242.86"), "Equora Udaipur", "EQABC");
         assertThat(link)
-                .isEqualTo(
-                        "upi://pay?pa=ravi.bhai%40ybl&pn=Ravi%20bhai&am=242.86&cu=INR&tn=TripLedger%20Udaipur&tr=TLABC");
+                .isEqualTo("upi://pay?pa=ravi.bhai%40ybl&pn=Ravi%20bhai&am=242.86&cu=INR&tn=Equora%20Udaipur&tr=EQABC");
         // Characters some UPI apps reject are dropped; long notes are cut.
         assertThat(Upi.payLink("a@b", "Ravi <&> \"bhai\"", new BigDecimal("1"), "x".repeat(80), "T"))
                 .contains("pn=Ravi%20bhai")

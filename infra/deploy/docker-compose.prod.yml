@@ -1,4 +1,4 @@
-# Single-host production deployment: TLS reverse proxy + TripLedger API. MongoDB runs on Atlas and receipts/exports
+# Single-host production deployment: TLS reverse proxy + Equora API. MongoDB runs on Atlas and receipts/exports
 # on an S3-compatible bucket, so this host keeps no data and can be rebuilt at any time.
 #
 #   cp api.env.example api.env   # fill in; keep it out of git (chmod 600)

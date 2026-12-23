@@ -1,4 +1,4 @@
-# TripLedger
+# Equora
 
 AI-powered group trip expenses: chat-based expense capture, a custodian-held common fund, an auditable double-entry ledger and optimized settlements.
 

@@ -1,4 +1,4 @@
-// TripLedger load test (k6): one 100-member trip under concurrent use, then settlement for all 100 members.
+// Equora load test (k6): one 100-member trip under concurrent use, then settlement for all 100 members.
 //
 //   k6 run -e BASE_URL=http://localhost:8080 loadtest/trip-load.js
 //
