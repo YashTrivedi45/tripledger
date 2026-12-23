@@ -38,7 +38,7 @@
         <jqwik.version>1.10.2</jqwik.version>
         <assertj.version>3.27.7</assertj.version>
         <anthropic-java.version>3.22.0</anthropic-java.version>
-        <awssdk.version>2.61.1</awssdk.version>
+        <awssdk.version>2.61.4</awssdk.version>
         <zxing.version>3.5.4</zxing.version>
         <poi.version>6.0.1</poi.version>
 
